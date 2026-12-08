@@ -1,0 +1,239 @@
+class_name AstronautModel
+extends Node3D
+## Procedural LEGO-like astronaut built from primitives. ~1.83 m tall, faces -Z,
+## feet at the node origin. Call build() once, then set_pose() every frame.
+
+## Emitted each time a foot plants while walking (left = the character's left foot).
+signal footstep(left: bool)
+
+const UPPER := 0.32          # thigh length
+const LOWER := 0.32          # shin + boot length
+const HIP_Y := 0.64
+const SWING := 0.55          # walk swing amplitude (rad)
+const STEP_RATE := 11.0      # rad/s of the walk phase at speed_ratio 1
+const DUCK_HIP := 1.2        # thigh angle when fully ducked
+const DUCK_KNEE := 2.34      # knee bend when fully ducked
+const DUCK_LEAN := 0.55      # torso lean when fully ducked
+const POSE_SMOOTH := 14.0
+
+var body: Node3D             # vertical offset (keeps the lowest foot on the ground)
+var upper: Node3D            # torso pivot at the hips (lean)
+var arm_l: Node3D
+var arm_r: Node3D
+var leg_l: Node3D
+var leg_r: Node3D
+var knee_l: Node3D
+var knee_r: Node3D
+
+var _phase := 0.0
+var _swing := 0.0
+var _air := 0.0
+var _duck := 0.0
+
+
+func build(accent: Color, hair: Color) -> void:
+	var white := _mat(Color(0.93, 0.94, 0.96))
+	var gray := _mat(Color(0.62, 0.64, 0.68))
+	var light_gray := _mat(Color(0.78, 0.80, 0.83))
+	var dark := _mat(Color(0.22, 0.23, 0.26))
+	var yellow := _mat(Color(1.0, 0.82, 0.1))
+	var accent_m := _mat(accent)
+	var hair_m := _mat(hair, 0.45)
+
+	body = Node3D.new()
+	body.name = "body"
+	add_child(body)
+
+	# Hips and legs
+	_box(body, Vector3(0.62, 0.14, 0.34), Vector3(0.0, 0.70, 0.0), gray)
+	leg_l = _make_leg(-0.15, white, dark, "leg_l")
+	leg_r = _make_leg(0.15, white, dark, "leg_r")
+	knee_l = leg_l.get_node("knee") as Node3D
+	knee_r = leg_r.get_node("knee") as Node3D
+
+	# Torso pivot (everything above the hips)
+	upper = Node3D.new()
+	upper.name = "upper"
+	upper.position = Vector3(0.0, 0.70, 0.0)
+	body.add_child(upper)
+
+	_box(upper, Vector3(0.64, 0.55, 0.34), Vector3(0.0, 0.345, 0.0), white)         # torso
+	_box(upper, Vector3(0.30, 0.18, 0.02), Vector3(0.0, 0.38, -0.18), accent_m)     # chest panel
+	_box(upper, Vector3(0.50, 0.45, 0.20), Vector3(0.0, 0.34, 0.27), light_gray)    # backpack
+	_cyl(upper, 0.24, 0.05, Vector3(0.0, 0.65, 0.0), gray)                          # collar
+	_cyl(upper, 0.20, 0.30, Vector3(0.0, 0.77, 0.0), yellow)                        # head
+
+	# Hair: cap + fringe + back + sideburns
+	var cap := SphereMesh.new()
+	cap.radius = 0.23
+	cap.height = 0.46
+	var cap_mi := _mesh(upper, cap, Vector3(0.0, 0.93, 0.0), hair_m)
+	cap_mi.scale = Vector3(1.0, 0.55, 1.0)
+	_box(upper, Vector3(0.28, 0.05, 0.06), Vector3(0.0, 0.87, -0.215), hair_m)
+	_box(upper, Vector3(0.38, 0.22, 0.08), Vector3(0.0, 0.84, 0.19), hair_m)
+	_box(upper, Vector3(0.04, 0.16, 0.18), Vector3(-0.205, 0.84, 0.0), hair_m)
+	_box(upper, Vector3(0.04, 0.16, 0.18), Vector3(0.205, 0.84, 0.0), hair_m)
+
+	# Face (transparent quad with eyes + smile) in front of the head cylinder
+	var face := QuadMesh.new()
+	face.size = Vector2(0.26, 0.26)
+	var face_mi := _mesh(upper, face, Vector3(0.0, 0.77, -0.206), _face_material())
+	face_mi.rotation_degrees = Vector3(0.0, 180.0, 0.0)
+	face_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+	# Helmet glass
+	var glass := SphereMesh.new()
+	glass.radius = 0.31
+	glass.height = 0.62
+	var glass_mat := StandardMaterial3D.new()
+	glass_mat.albedo_color = Color(0.75, 0.88, 1.0, 0.22)
+	glass_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	glass_mat.roughness = 0.05
+	var glass_mi := _mesh(upper, glass, Vector3(0.0, 0.80, 0.0), glass_mat)
+	glass_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+	# Arms
+	arm_l = _make_arm(-0.40, white, yellow, accent_m, "arm_l")
+	arm_r = _make_arm(0.40, white, yellow, accent_m, "arm_r")
+
+
+## speed_ratio: 0..1 (1 = full walk speed). Limb swing speed and size follow it.
+## airborne: arms up, legs tucked. duck_amount: 0..1 crouch.
+func set_pose(speed_ratio: float, airborne: bool, duck_amount: float, delta: float) -> void:
+	if body == null:
+		return
+	var k := 1.0 - exp(-POSE_SMOOTH * delta)
+	var sr := clampf(speed_ratio, 0.0, 1.3)
+	_swing = lerpf(_swing, sr, k)
+	_air = lerpf(_air, 1.0 if airborne else 0.0, k)
+	_duck = lerpf(_duck, clampf(duck_amount, 0.0, 1.0), k)
+	var prev_phase := _phase
+	_phase = fposmod(_phase + delta * sr * STEP_RATE, TAU)
+	if _swing > 0.25 and _air < 0.5 and _duck < 0.5:
+		if _crossed(prev_phase, _phase, PI * 0.5):
+			footstep.emit(true)        # left leg is at its forward extreme: heel strike
+		if _crossed(prev_phase, _phase, PI * 1.5):
+			footstep.emit(false)
+
+	var ext_l := _pose_leg(leg_l, knee_l, _phase)
+	var ext_r := _pose_leg(leg_r, knee_r, _phase + PI)
+	# Keep the lowest foot on the ground (this is what makes the crouch drop the body).
+	var pin := maxf(ext_l, ext_r) - (UPPER + LOWER)
+	body.position.y = lerpf(pin, 0.0, _air)
+	upper.rotation.x = -DUCK_LEAN * _duck
+
+	var arm_amp := 0.6 * _swing
+	arm_l.rotation.x = lerpf(sin(_phase + PI) * arm_amp, 2.4, _air) + 0.5 * _duck
+	arm_r.rotation.x = lerpf(sin(_phase) * arm_amp, 2.4, _air) + 0.5 * _duck
+	arm_l.rotation.z = -0.5 * _air
+	arm_r.rotation.z = 0.5 * _air
+
+
+func _crossed(a: float, b: float, t: float) -> bool:
+	if a <= b:
+		return a < t and b >= t
+	return t > a or t <= b           # the phase wrapped past TAU this frame
+
+
+# Positive rotation.x swings the limb forward (-Z). Returns the vertical foot extent.
+func _pose_leg(leg: Node3D, knee: Node3D, phase: float) -> float:
+	var a := sin(phase) * SWING * _swing
+	var b := maxf(0.0, cos(phase)) * 0.9 * _swing     # knee bends while the leg swings forward
+	a = lerpf(a, 0.45, _air)
+	b = lerpf(b, 0.8, _air)
+	a = lerpf(a, DUCK_HIP, _duck)
+	b = lerpf(b, DUCK_KNEE, _duck)
+	leg.rotation.x = a
+	knee.rotation.x = -b
+	return UPPER * cos(a) + LOWER * cos(a - b)
+
+
+# ---------------------------------------------------------------- builders
+func _make_leg(x: float, suit: Material, boot: Material, leg_name: String) -> Node3D:
+	var leg := Node3D.new()
+	leg.name = leg_name
+	leg.position = Vector3(x, HIP_Y, 0.0)
+	body.add_child(leg)
+	_box(leg, Vector3(0.26, UPPER, 0.28), Vector3(0.0, -UPPER * 0.5, 0.0), suit)
+	var knee := Node3D.new()
+	knee.name = "knee"
+	knee.position = Vector3(0.0, -UPPER, 0.0)
+	leg.add_child(knee)
+	_box(knee, Vector3(0.24, 0.20, 0.26), Vector3(0.0, -0.10, 0.0), suit)
+	_box(knee, Vector3(0.28, 0.12, 0.36), Vector3(0.0, -0.26, -0.04), boot)
+	return leg
+
+
+func _make_arm(x: float, suit: Material, glove: Material, pad: Material, arm_name: String) -> Node3D:
+	var arm := Node3D.new()
+	arm.name = arm_name
+	arm.position = Vector3(x, 0.57, 0.0)
+	upper.add_child(arm)
+	_box(arm, Vector3(0.16, 0.46, 0.18), Vector3(0.0, -0.23, 0.0), suit)
+	_box(arm, Vector3(0.20, 0.07, 0.22), Vector3(0.0, -0.01, 0.0), pad)
+	_cyl(arm, 0.07, 0.12, Vector3(0.0, -0.52, 0.0), glove, Vector3(0.0, 0.0, 90.0))
+	return arm
+
+
+func _mat(color: Color, rough := 0.6) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = color
+	m.roughness = rough
+	return m
+
+
+func _mesh(parent: Node3D, mesh: Mesh, pos: Vector3, mat: Material) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.mesh = mesh
+	mi.material_override = mat
+	mi.position = pos
+	parent.add_child(mi)
+	return mi
+
+
+func _box(parent: Node3D, size: Vector3, pos: Vector3, mat: Material) -> MeshInstance3D:
+	var m := BoxMesh.new()
+	m.size = size
+	return _mesh(parent, m, pos, mat)
+
+
+func _cyl(parent: Node3D, radius: float, height: float, pos: Vector3, mat: Material, rot_deg := Vector3.ZERO) -> MeshInstance3D:
+	var m := CylinderMesh.new()
+	m.top_radius = radius
+	m.bottom_radius = radius
+	m.height = height
+	m.radial_segments = 24
+	m.rings = 1
+	var mi := _mesh(parent, m, pos, mat)
+	mi.rotation_degrees = rot_deg
+	return mi
+
+
+# ---------------------------------------------------------------- face
+func _face_material() -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_texture = _face_texture()
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+	m.alpha_scissor_threshold = 0.5
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	return m
+
+
+func _face_texture() -> ImageTexture:
+	var img := Image.create_empty(64, 64, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0.0, 0.0, 0.0, 0.0))
+	_dot(img, 22.0, 26.0, 4.0)
+	_dot(img, 42.0, 26.0, 4.0)
+	for i in 21:
+		var t := deg_to_rad(25.0 + 130.0 * float(i) / 20.0)
+		_dot(img, 32.0 + 17.0 * cos(t), 38.0 + 9.0 * sin(t), 1.8)
+	return ImageTexture.create_from_image(img)
+
+
+func _dot(img: Image, cx: float, cy: float, r: float) -> void:
+	for y in range(int(cy - r - 1.0), int(cy + r + 2.0)):
+		for x in range(int(cx - r - 1.0), int(cx + r + 2.0)):
+			if x < 0 or y < 0 or x >= 64 or y >= 64:
+				continue
+			if Vector2(x - cx, y - cy).length() <= r:
+				img.set_pixel(x, y, Color.BLACK)
