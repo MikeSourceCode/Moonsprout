@@ -60,10 +60,9 @@ func _update_physics(delta: float) -> void:
 	if leader == null:
 		return
 
-	# Surface normal
-	var up_dir = (global_position - moon_center).normalized()
-	if up_dir == Vector3.ZERO:
-		up_dir = Vector3.UP
+	# Surface normal; stand along it and tell the engine which way is "floor"
+	var up_dir := get_up()
+	_align_to_surface(up_dir)
 
 	# Record leader's path (on sphere surface)
 	_clock += delta
@@ -126,10 +125,9 @@ func _update_physics(delta: float) -> void:
 	if move_dir != Vector3.ZERO and not _edge_blocked:
 		dir = cur_dir.lerp(move_dir, minf(STEER_RATE * delta, 1.0)).normalized()
 	
-	velocity = (velocity - up_dir * velocity.dot(up_dir)) + up_dir * velocity.dot(up_dir)
 	velocity = dir * new_speed + up_dir * velocity.dot(up_dir)
 
-	# Spherical gravity
+	# Spherical gravity, every frame (keeps is_on_floor() steady on the curved ground)
 	velocity -= up_dir * GRAVITY * delta
 	move_and_slide()
 
@@ -143,7 +141,7 @@ func _update_physics(delta: float) -> void:
 	elif dist > 0.1:
 		face = to_leader
 	if face != Vector3.ZERO:
-		facing = lerp_angle(facing, atan2(-face.x, -face.z), TURN_SPEED * delta)
+		_turn_heading(face, up_dir, TURN_SPEED, delta)
 	pose_speed = real_speed / MAX_SPEED
 	pose_air = false
 	pose_duck = 0.0

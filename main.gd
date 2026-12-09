@@ -289,8 +289,8 @@ func _on_footstep(left: bool, model: AstronautModel) -> void:
 		var b := model.global_transform.basis
 		var side := -0.15 if left else 0.15
 		var pos := model.global_position + b.x * side - b.z * 0.1
-		var up_dir = (pos - Vector3.ZERO).normalized()
-		footprints.stamp(pos, walker.facing, up_dir)
+		var up_dir: Vector3 = (pos - walker.moon_center).normalized()
+		footprints.stamp(pos, -b.z, up_dir)       # the model faces -Z
 
 
 func _play_background_music() -> void:

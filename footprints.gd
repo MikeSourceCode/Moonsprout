@@ -38,17 +38,16 @@ func _ready() -> void:
 		_born.append(-1000.0)
 
 
-## pos = ground position of the foot, yaw = heading (rotation about Y) of the walker.
-## up = surface normal at the foot position (for spherical worlds).
-func stamp(pos: Vector3, yaw: float, up: Vector3 = Vector3.UP) -> void:
+## pos = ground position of the foot, heading = direction the walker faces (a vector along the
+## ground, world space), up = surface normal at the foot.
+func stamp(pos: Vector3, heading: Vector3, up: Vector3 = Vector3.UP) -> void:
+	var fwd := SphereWalker.tangent(heading, up)
+	if fwd == Vector3.ZERO:
+		return
 	var mi := _meshes[_next]
-	mi.global_position = pos + up * LIFT
-	# Align plane to surface normal, then rotate around up by yaw
-	var forward = Vector3(sin(yaw), 0.0, cos(yaw))
-	forward -= up * forward.dot(up)
-	forward = forward.normalized()
-	var right = up.cross(forward).normalized()
-	mi.global_transform = Transform3D(Basis(right, up, forward), mi.global_position)
+	var right := fwd.cross(up).normalized()
+	# The plane faces +Y and its texture has the toe at -Z, so -Z must point where the walker looks.
+	mi.global_transform = Transform3D(Basis(right, up, -fwd), pos + up * LIFT)
 	mi.visible = true
 	_mats[_next].albedo_color.a = START_ALPHA
 	_born[_next] = _clock

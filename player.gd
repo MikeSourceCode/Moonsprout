@@ -1,7 +1,7 @@
 class_name Player
 extends SphereWalker
 ## The astronaut you control. Low gravity, hold-to-jump height, duck with headroom check.
-## Spherical gravity toward moon_center.
+## Gravity points at the moon centre; "up" below always means the surface normal under the feet.
 
 # ---------------------------------------------------------------- tuning
 const WALK_SPEED := 5.0
@@ -22,7 +22,7 @@ const STAND_HEIGHT := 1.8
 const DUCK_HEIGHT := 1.0
 const CAPSULE_RADIUS := 0.35
 const DUCK_RATE := 6.0
-const FALL_LIMIT := -50.0
+const FALL_LIMIT := 50.0            # metres beyond the spawn height before we respawn
 const LAND_DUST_SPEED := 1.5
 
 var camera_rig: CameraRig
@@ -55,11 +55,12 @@ func _ready() -> void:
 	_col.position.y = STAND_HEIGHT * 0.5
 	add_child(_col)
 
+	# Standing-height probe used to check headroom before standing up.
 	_probe = CapsuleShape3D.new()
 	_probe.radius = CAPSULE_RADIUS - 0.05
 	_probe.height = STAND_HEIGHT
 
-	_setup_model(Color(1.0, 0.45, 0.1), Color(0.85, 0.35, 0.1))
+	_setup_model(Color(1.0, 0.45, 0.1), Color(0.85, 0.35, 0.1))   # orange suit, ginger hair
 
 	_dust = _make_dust()
 	add_child(_dust)
@@ -68,38 +69,26 @@ func _ready() -> void:
 
 
 func _update_physics(delta: float) -> void:
+	var up := get_up()
+	_align_to_surface(up)
 	_update_duck(delta)
 
-	# Surface normal (gravity direction)
-	var up_dir = (global_position - moon_center).normalized()
-	if up_dir == Vector3.ZERO:
-		up_dir = Vector3.UP
-
-	# --- horizontal movement, relative to camera ---
+	# --- horizontal movement, relative to where the CAMERA looks (along the ground) ---
 	var input_dir := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
-	var yaw := camera_rig.get_yaw() if camera_rig != null else 0.0
-	
-	# Camera-relative directions projected onto tangent plane
-	var cam_forward = -Vector3(sin(yaw), 0.0, cos(yaw))
-	var cam_right = Vector3(cos(yaw), 0.0, -sin(yaw))
-	var cam_forward_tan = (cam_forward - up_dir * cam_forward.dot(up_dir)).normalized()
-	var cam_right_tan = (cam_right - up_dir * cam_right.dot(up_dir)).normalized()
-	
-	# input_dir.y is negative for forward (W), positive for back (S)
-	# negate it so forward input moves in cam_forward direction
-	var dir = (cam_forward_tan * -input_dir.y + cam_right_tan * input_dir.x).normalized()
+	var cam_fwd := tangent(camera_rig.get_heading(), up) if camera_rig != null else Vector3.ZERO
+	if cam_fwd == Vector3.ZERO:
+		cam_fwd = tangent(heading, up)
+	var cam_right := cam_fwd.cross(up)
+	# get_vector: W gives y = -1 (and D gives x = +1), so forward is -y.
+	var dir := cam_fwd * -input_dir.y + cam_right * input_dir.x
 	var speed := WALK_SPEED * lerpf(1.0, DUCK_SPEED_MULT, duck_amount)
-	
-	# Project velocity onto tangent plane
-	var horiz = velocity - up_dir * velocity.dot(up_dir)
+	var vert := velocity.dot(up)
+	var horiz := velocity - up * vert
 	var rate := ACCEL if dir.length() > 0.05 else DECEL
 	horiz = horiz.move_toward(dir * speed, rate * delta)
-	
-	# Reconstruct velocity with vertical component
-	var vy = velocity.dot(up_dir)
-	velocity = horiz + up_dir * vy
+	velocity = horiz + up * vert
 
-	# --- vertical: gravity toward moon center, jump ---
+	# --- vertical: gravity toward the moon, coyote time, jump buffer, hold-to-jump-higher ---
 	var on_floor := is_on_floor()
 	_coyote = COYOTE_TIME if on_floor else maxf(_coyote - delta, 0.0)
 	var jump_down := Input.is_action_pressed("jump")
@@ -109,47 +98,48 @@ func _update_physics(delta: float) -> void:
 		_buffer = maxf(_buffer - delta, 0.0)
 	_jump_prev = jump_down
 
-	# Apply spherical gravity
-	velocity -= up_dir * GRAVITY * delta
+	# Gravity is applied every frame, also on the ground: being pressed into the floor is what keeps
+	# is_on_floor() steady on a curved surface (move_and_slide cancels the part that goes into it).
+	velocity -= up * GRAVITY * delta
 
 	if _buffer > 0.0 and _coyote > 0.0:
-		velocity = velocity - up_dir * velocity.dot(up_dir) + up_dir * JUMP_START
+		velocity += up * (JUMP_START - velocity.dot(up))      # set the up-speed to JUMP_START
 		_jumping = true
 		_hold_time = 0.0
 		_buffer = 0.0
 		_coyote = 0.0
 		_puff()
 	elif _jumping:
-		if jump_down and velocity.dot(up_dir) > 0.0 and _hold_time < JUMP_HOLD_MAX:
-			velocity += up_dir * JUMP_HOLD_ACCEL * delta
+		if jump_down and velocity.dot(up) > 0.0 and _hold_time < JUMP_HOLD_MAX:
+			velocity += up * JUMP_HOLD_ACCEL * delta
 			_hold_time += delta
 		else:
 			_jumping = false
 
-	var pre_vy := velocity.dot(up_dir)
+	var pre_vy := velocity.dot(up)        # speed INTO the ground, before move_and_slide() cancels it
 	move_and_slide()
 
-	if is_on_floor() and not _was_on_floor and -velocity.dot(up_dir) > LAND_DUST_SPEED:
-		_puff()
+	if is_on_floor() and not _was_on_floor and pre_vy < -LAND_DUST_SPEED:
+		_puff()                           # landing: dust
 	_was_on_floor = is_on_floor()
 	jump_hold_ratio = (_hold_time / JUMP_HOLD_MAX) if _jumping else 0.0
 
 	if is_on_ceiling():
-		var v_up = velocity.dot(up_dir)
+		var v_up := velocity.dot(up)
 		if v_up > 0.0:
-			velocity -= up_dir * v_up
+			velocity -= up * v_up
 		_jumping = false
 
 	# --- model facing and pose ---
-	var flat = velocity - up_dir * velocity.dot(up_dir)
+	var flat := velocity - up * velocity.dot(up)
 	if flat.length() > 0.3:
-		facing = lerp_angle(facing, atan2(-flat.x, -flat.z), TURN_SPEED * delta)
+		_turn_heading(flat, up, TURN_SPEED, delta)
 	pose_speed = flat.length() / WALK_SPEED
 	pose_air = not is_on_floor()
 	pose_duck = duck_amount
 
 	# --- fall-off respawn ---
-	if (global_position - moon_center).length() > moon_center.distance_to(spawn_point) + 50.0:
+	if (global_position - moon_center).length() > moon_center.distance_to(spawn_point) + FALL_LIMIT:
 		global_position = spawn_point
 		velocity = Vector3.ZERO
 
@@ -166,9 +156,10 @@ func _update_duck(delta: float) -> void:
 
 
 func _has_headroom() -> bool:
+	# The probe stands along the surface normal like the body does (global_transform carries the tilt).
 	var q := PhysicsShapeQueryParameters3D.new()
 	q.shape = _probe
-	q.transform = Transform3D(Basis.IDENTITY, global_position + Vector3(0.0, STAND_HEIGHT * 0.5 + 0.08, 0.0))
+	q.transform = global_transform * Transform3D(Basis.IDENTITY, Vector3(0.0, STAND_HEIGHT * 0.5 + 0.08, 0.0))
 	q.collision_mask = 1
 	q.exclude = [get_rid()]
 	return get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty()

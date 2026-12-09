@@ -1,23 +1,32 @@
 class_name CameraRig
 extends Node3D
-## Yaw pivot -> pitch pivot -> SpringArm3D -> Camera3D.
-## Follows player on spherical surface. Hold right mouse to look around.
+## Yaw pivot -> pitch pivot -> SpringArm3D -> Camera3D, orbiting an astronaut on a round moon.
+## Hold the right mouse button (or drag with the left one) to look around.
+##
+##  - The camera keeps a world-space HEADING: a unit vector along the ground that it looks along.
+##    Mouse yaw turns it around the surface normal; walking round the moon carries it along
+##    (parallel transport), so "forward" keeps meaning "away from the camera" everywhere on the moon.
+##    The player reads get_heading() to turn WASD into a direction.
+##  - Pitch is a plain LOCAL rotation of the pitch pivot. Do not set pitch_pivot.global_transform
+##    here: that throws away the yaw the pivot inherits from its parent.
 
 signal mode_changed(shoulder: bool)
 
 const FOLLOW_HEIGHT := 1.5
 const FOLLOW_SMOOTH := 12.0
+const GLIDE_SMOOTH := 4.0          # slower follow while gliding to a newly selected character
+const GLIDE_TIME := 0.7
 const DUCK_DROP := 0.4
 const MOUSE_SENS := 0.003
-const LEFT_DRAG_LOOK := true
-const PITCH_MIN := -1.0472   # -60 deg
-const PITCH_MAX := 0.6981    # +40 deg
+const LEFT_DRAG_LOOK := true      # left-drag on empty space also looks (needed for touch); false = right mouse only
+const PITCH_MIN := -1.0472       # -60 degrees (looking down)
+const PITCH_MAX := 0.6981        # +40 degrees (looking up)
 const BLEND_RATE := 6.0
 const SHOULDER := {"length": 2.2, "h": 0.7, "v": 0.3, "fov": 65.0}
 const THIRD := {"length": 6.0, "h": 0.0, "v": 1.0, "fov": 75.0}
 
-var target: Player
-var moon_center: Vector3 = Vector3.ZERO
+var target: SphereWalker
+var moon_center := Vector3.ZERO
 var shoulder_mode := true
 
 var yaw_pivot: Node3D
@@ -25,9 +34,11 @@ var pitch_pivot: Node3D
 var spring: SpringArm3D
 var camera: Camera3D
 
-var _yaw := 0.0
+var _heading := Vector3.ZERO     # where the camera looks along the ground (world space, unit, tangent)
+var _up := Vector3.UP            # surface normal the heading was last made flat against
 var _pitch := -0.3
 var _looking := false
+var _glide := 0.0
 
 
 func _ready() -> void:
@@ -41,7 +52,7 @@ func _ready() -> void:
 	sphere.radius = 0.25
 	spring.shape = sphere
 	spring.margin = 0.2
-	spring.collision_mask = 1
+	spring.collision_mask = 1                      # world only
 	spring.spring_length = float(SHOULDER["length"])
 	pitch_pivot.add_child(spring)
 
@@ -52,13 +63,29 @@ func _ready() -> void:
 	spring.add_child(camera)
 	camera.make_current()
 
+	_up = _surface_up()
+	_heading = SphereWalker.tangent(Vector3.FORWARD, _up)
+	if _heading == Vector3.ZERO:
+		_heading = SphereWalker.any_tangent(_up)
 	if target != null:
 		spring.add_excluded_object(target.get_rid())
-		_update_pivot_position()
+		yaw_pivot.global_position = target.global_position + _up * FOLLOW_HEIGHT
+	_apply_pivots(yaw_pivot.global_position, _up)
 
 
-func get_yaw() -> float:
-	return _yaw
+## Where the camera looks, along the ground (unit vector, world space).
+func get_heading() -> Vector3:
+	return _heading
+
+
+## Follow somebody else; the camera glides over to them instead of cutting.
+func set_target(new_target: SphereWalker) -> void:
+	if target != null:
+		spring.remove_excluded_object(target.get_rid())
+	target = new_target
+	if target != null:
+		spring.add_excluded_object(target.get_rid())
+	_glide = GLIDE_TIME
 
 
 func toggle_mode() -> void:
@@ -73,10 +100,11 @@ func _unhandled_input(event: InputEvent) -> void:
 			_looking = mb.pressed
 			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if mb.pressed else Input.MOUSE_MODE_VISIBLE
 		elif mb.button_index == MOUSE_BUTTON_LEFT and LEFT_DRAG_LOOK:
-			_looking = mb.pressed
+			_looking = mb.pressed       # left-drag on empty space also looks (touch friendly)
 	elif event is InputEventMouseMotion and _looking:
 		var mm := event as InputEventMouseMotion
-		_yaw -= mm.relative.x * MOUSE_SENS
+		# Mouse right = turn right = clockwise seen from above = negative angle around the normal.
+		_heading = _heading.rotated(_up, -mm.relative.x * MOUSE_SENS)
 		_pitch = clampf(_pitch - mm.relative.y * MOUSE_SENS, PITCH_MIN, PITCH_MAX)
 	elif event.is_action_pressed("toggle_camera"):
 		toggle_mode()
@@ -89,21 +117,22 @@ func _process(delta: float) -> void:
 	if target == null:
 		return
 
-	# Surface normal
-	var up_dir = (target.global_position - moon_center).normalized()
-	if up_dir == Vector3.ZERO:
-		up_dir = Vector3.UP
+	var up := _surface_up()
+	_carry_heading(up)
 
-	# Follow with smoothing on tangent plane
-	var goal = target.global_position + up_dir * (FOLLOW_HEIGHT - DUCK_DROP * target.duck_amount)
-	yaw_pivot.global_position = yaw_pivot.global_position.lerp(goal, 1.0 - exp(-FOLLOW_SMOOTH * delta))
+	# Follow with smoothing; lower the pivot while ducking.
+	var smooth := FOLLOW_SMOOTH
+	if _glide > 0.0:
+		_glide -= delta
+		smooth = GLIDE_SMOOTH
+	var duck := 0.0
+	if "duck_amount" in target:
+		duck = target.duck_amount
+	var goal := target.global_position + up * (FOLLOW_HEIGHT - DUCK_DROP * duck)
+	var pos := yaw_pivot.global_position.lerp(goal, 1.0 - exp(-smooth * delta))
+	_apply_pivots(pos, up)
 
-	# Yaw around surface normal, pitch relative to tangent plane
-	yaw_pivot.global_transform = Transform3D(Basis(up_dir, _yaw), yaw_pivot.global_position)
-	var pitch_axis = up_dir.cross(pitch_pivot.global_transform.basis.z).normalized()
-	pitch_pivot.global_transform = Transform3D(Basis(pitch_axis, _pitch), pitch_pivot.global_position)
-
-	# Blend perspectives
+	# Blend between the two perspectives.
 	var m: Dictionary = SHOULDER if shoulder_mode else THIRD
 	var w := 1.0 - exp(-BLEND_RATE * delta)
 	spring.spring_length = lerpf(spring.spring_length, float(m["length"]), w)
@@ -112,13 +141,27 @@ func _process(delta: float) -> void:
 	camera.fov = lerpf(camera.fov, float(m["fov"]), w)
 
 
-func _update_pivot_position() -> void:
+func _surface_up() -> Vector3:
 	if target == null:
-		return
-	var up_dir = (target.global_position - moon_center).normalized()
-	if up_dir == Vector3.ZERO:
-		up_dir = Vector3.UP
-	yaw_pivot.global_position = target.global_position + up_dir * FOLLOW_HEIGHT
-	yaw_pivot.global_transform = Transform3D(Basis(up_dir, _yaw), yaw_pivot.global_position)
-	var pitch_axis = up_dir.cross(pitch_pivot.global_transform.basis.z).normalized()
-	pitch_pivot.global_transform = Transform3D(Basis(pitch_axis, _pitch), pitch_pivot.global_position)
+		return Vector3.UP
+	var u := target.global_position - moon_center
+	if u.length_squared() < 0.0001:
+		return Vector3.UP
+	return u.normalized()
+
+
+## The ground turned under us: rotate the heading the same way (shortest arc) and keep it flat.
+func _carry_heading(up: Vector3) -> void:
+	if _up.dot(up) < 0.999999:
+		_heading = Quaternion(_up, up) * _heading
+		_up = up
+	_heading = SphereWalker.tangent(_heading, _up)
+	if _heading == Vector3.ZERO:
+		_heading = SphereWalker.any_tangent(_up)
+
+
+## Yaw pivot: +Y = surface normal, -Z = heading (set globally). Pitch is local, as it always was.
+func _apply_pivots(pos: Vector3, up: Vector3) -> void:
+	var right := _heading.cross(up).normalized()
+	yaw_pivot.global_transform = Transform3D(Basis(right, up, -_heading), pos)
+	pitch_pivot.rotation.x = _pitch
