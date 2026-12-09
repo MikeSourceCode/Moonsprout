@@ -1,6 +1,6 @@
 class_name SphereWalker
 extends CharacterBody3D
-## Shared base of Player and Companion: an astronaut that walks on a small round moon.
+## Shared base of the crew (see astronaut.gd): an astronaut that walks on a small round moon.
 ##  - Gravity points at moon_center. Every physics step _align_to_surface() turns the body (the
 ##    shortest way, so there is no pole flip) until its +Y is the surface normal, and tells the
 ##    engine through up_direction. CharacterBody3D decides "floor / wall / ceiling" from

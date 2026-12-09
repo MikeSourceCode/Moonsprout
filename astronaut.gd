@@ -1,0 +1,398 @@
+class_name Astronaut
+extends SphereWalker
+## One crew member. Whoever has `is_lead` is steered by the player (walk, jump, duck, skill);
+## the others follow the leader's delayed path like buddies. Switching the lead only flips that flag
+## (see Main._cycle_lead), so a character keeps its role, colours and tool whatever it is doing.
+##
+## What a character CAN DO lives in its Role (roles/*.gd), not here.
+
+# ---------------------------------------------------------------- tuning: lead
+const WALK_SPEED := 5.0
+const ACCEL := 14.0
+const DECEL := 18.0
+const DUCK_SPEED_MULT := 0.6
+const TURN_SPEED := 12.0
+
+# Low gravity + hold-to-jump height. Gravity stays on during the boost.
+const GRAVITY := 6.0
+const JUMP_START := 3.0
+const JUMP_HOLD_ACCEL := 9.0
+const JUMP_HOLD_MAX := 0.5
+const COYOTE_TIME := 0.1
+const JUMP_BUFFER := 0.1
+
+const STAND_HEIGHT := 1.8
+const DUCK_HEIGHT := 1.0
+const CAPSULE_RADIUS := 0.35
+const DUCK_RATE := 6.0
+const FALL_LIMIT := 50.0            # metres beyond the spawn height before we respawn
+const LAND_DUST_SPEED := 1.5
+
+# ---------------------------------------------------------------- tuning: follower
+const FOLLOW_MAX_SPEED := 5.6
+const FOLLOW_ACCEL := 3.5
+const FOLLOW_DECEL := 6.0
+const REACT_EXTRA := 0.6
+const REACT_TIME := 0.35
+const HISTORY_SECONDS := 4.0
+const RECOVER_DISTANCE := 18.0
+const FOLLOW_TURN_SPEED := 8.0
+const STEER_RATE := 6.0
+
+## Follower slots: how far behind in time, how close, and on which side of the leader.
+const SLOTS := [
+	{"delay": 0.6, "stop": 2.2, "lat": -1.0},
+	{"delay": 1.1, "stop": 3.6, "lat": 1.0},
+]
+
+var role: Role
+var is_lead := false
+var camera_rig: CameraRig
+var leader: Astronaut                 # who this one follows (null while leading)
+
+var duck_amount := 0.0
+var jump_hold_ratio := 0.0
+var spawn_point := Vector3.ZERO
+
+var follow_delay := 0.6
+var stop_distance := 2.2
+var lateral_offset := -1.0
+
+var _capsule: CapsuleShape3D
+var _col: CollisionShape3D
+var _probe: CapsuleShape3D
+var _ducking := false
+var _coyote := 0.0
+var _buffer := 0.0
+var _jump_prev := false
+var _jumping := false
+var _hold_time := 0.0
+var _was_on_floor := false
+var _skill_down := false
+
+var _times: Array[float] = []
+var _points: Array[Vector3] = []
+var _clock := 0.0
+var _following := false
+var _react_timer := 0.0
+var _edge_blocked := false
+
+
+func _ready() -> void:
+	add_to_group("astronauts")
+	collision_layer = 1 << 1
+	collision_mask = 1 | (1 << 3)      # world + the shadow wall
+	floor_snap_length = 0.2
+
+	_capsule = CapsuleShape3D.new()
+	_capsule.radius = CAPSULE_RADIUS
+	_capsule.height = STAND_HEIGHT
+	_col = CollisionShape3D.new()
+	_col.shape = _capsule
+	_col.position.y = STAND_HEIGHT * 0.5
+	add_child(_col)
+
+	# Standing-height probe used to check headroom before standing up.
+	_probe = CapsuleShape3D.new()
+	_probe.radius = CAPSULE_RADIUS - 0.05
+	_probe.height = STAND_HEIGHT
+
+	_setup_model(role.accent, role.hair)
+	role.build_tool(model)
+	model.tool_hit.connect(func() -> void: role.on_tool_hit(self))
+
+	_dust = _make_dust()
+	add_child(_dust)
+
+	spawn_point = global_position
+
+
+# ---------------------------------------------------------------- lead / follow hand-over
+## Become the astronaut the player controls.
+func make_lead() -> void:
+	is_lead = true
+	leader = null
+	_following = false
+	_edge_blocked = false
+	_buffer = 0.0
+	_jump_prev = Input.is_action_pressed("jump")
+	if camera_rig != null:
+		camera_rig.set_target(self)
+
+
+## Stop being the lead: follow `new_leader` in the given slot (0 = close, 1 = further back).
+func make_follower(new_leader: Astronaut, slot: int) -> void:
+	if is_lead:
+		_release_skill()
+	is_lead = false
+	leader = new_leader
+	var s: Dictionary = SLOTS[clampi(slot, 0, SLOTS.size() - 1)]
+	follow_delay = s["delay"]
+	stop_distance = s["stop"]
+	lateral_offset = s["lat"]
+	_ducking = false
+	_jumping = false
+	_following = false
+	_react_timer = 0.0
+	_edge_blocked = false
+	_times.clear()
+	_points.clear()
+	if leader != null:
+		_times.append(_clock)
+		_points.append(leader.global_position)
+
+
+func call_now() -> void:
+	if is_lead:
+		return
+	_following = true
+	_react_timer = REACT_TIME
+	_edge_blocked = false
+
+
+# ---------------------------------------------------------------- physics
+func _update_physics(delta: float) -> void:
+	var up := get_up()
+	_align_to_surface(up)
+	if is_lead:
+		_lead_step(delta, up)
+	else:
+		_follow_step(delta, up)
+
+
+func _lead_step(delta: float, up: Vector3) -> void:
+	_update_duck(delta)
+	_update_skill(delta)
+
+	# --- horizontal movement, relative to where the CAMERA looks (along the ground) ---
+	var input_dir := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
+	var cam_fwd := tangent(camera_rig.get_heading(), up) if camera_rig != null else Vector3.ZERO
+	if cam_fwd == Vector3.ZERO:
+		cam_fwd = tangent(heading, up)
+	var cam_right := cam_fwd.cross(up)
+	# get_vector: W gives y = -1 (and D gives x = +1), so forward is -y.
+	var dir := cam_fwd * -input_dir.y + cam_right * input_dir.x
+	var speed := WALK_SPEED * lerpf(1.0, DUCK_SPEED_MULT, duck_amount)
+	var vert := velocity.dot(up)
+	var horiz := velocity - up * vert
+	var rate := ACCEL if dir.length() > 0.05 else DECEL
+	horiz = horiz.move_toward(dir * speed, rate * delta)
+	velocity = horiz + up * vert
+
+	# --- vertical: gravity toward the moon, coyote time, jump buffer, hold-to-jump-higher ---
+	var on_floor := is_on_floor()
+	_coyote = COYOTE_TIME if on_floor else maxf(_coyote - delta, 0.0)
+	var jump_down := Input.is_action_pressed("jump")
+	if jump_down and not _jump_prev:
+		_buffer = JUMP_BUFFER
+	else:
+		_buffer = maxf(_buffer - delta, 0.0)
+	_jump_prev = jump_down
+
+	# Gravity is applied every frame, also on the ground: being pressed into the floor is what keeps
+	# is_on_floor() steady on a curved surface (move_and_slide cancels the part that goes into it).
+	velocity -= up * GRAVITY * delta
+
+	if _buffer > 0.0 and _coyote > 0.0:
+		velocity += up * (JUMP_START - velocity.dot(up))      # set the up-speed to JUMP_START
+		_jumping = true
+		_hold_time = 0.0
+		_buffer = 0.0
+		_coyote = 0.0
+		_puff()
+	elif _jumping:
+		if jump_down and velocity.dot(up) > 0.0 and _hold_time < JUMP_HOLD_MAX:
+			velocity += up * JUMP_HOLD_ACCEL * delta
+			_hold_time += delta
+		else:
+			_jumping = false
+
+	var pre_vy := velocity.dot(up)        # speed INTO the ground, before move_and_slide() cancels it
+	move_and_slide()
+
+	if is_on_floor() and not _was_on_floor and pre_vy < -LAND_DUST_SPEED:
+		_puff(clampf(-pre_vy / 6.0, 0.35, 1.0))     # landing: dust, bigger for harder landings
+	_was_on_floor = is_on_floor()
+	jump_hold_ratio = (_hold_time / JUMP_HOLD_MAX) if _jumping else 0.0
+
+	if is_on_ceiling():
+		var v_up := velocity.dot(up)
+		if v_up > 0.0:
+			velocity -= up * v_up
+		_jumping = false
+
+	# --- model facing and pose ---
+	var flat := velocity - up * velocity.dot(up)
+	if flat.length() > 0.3:
+		_turn_heading(flat, up, TURN_SPEED, delta)
+	pose_speed = flat.length() / WALK_SPEED
+	pose_air = not is_on_floor()
+	pose_duck = duck_amount
+
+	# --- fall-off respawn ---
+	if (global_position - moon_center).length() > moon_center.distance_to(spawn_point) + FALL_LIMIT:
+		global_position = spawn_point
+		velocity = Vector3.ZERO
+
+
+func _follow_step(delta: float, up: Vector3) -> void:
+	if leader == null:
+		return
+	duck_amount = move_toward(duck_amount, 0.0, DUCK_RATE * delta)
+	jump_hold_ratio = 0.0
+
+	# Record the leader's path (on the sphere surface)
+	_clock += delta
+	_times.append(_clock)
+	_points.append(leader.global_position)
+	while _times.size() > 2 and _times[0] < _clock - HISTORY_SECONDS:
+		_times.pop_front()
+		_points.pop_front()
+
+	var to_leader := leader.global_position - global_position
+	to_leader -= up * to_leader.dot(up)  # project to tangent plane
+	var dist := to_leader.length()
+
+	if dist > RECOVER_DISTANCE and leader.is_on_floor():
+		_recover(up)
+		return
+
+	# Reaction delay
+	if not _following:
+		if dist > stop_distance + REACT_EXTRA:
+			_react_timer += delta
+			if _react_timer >= REACT_TIME:
+				_following = true
+		else:
+			_react_timer = 0.0
+	elif dist < stop_distance:
+		_following = false
+		_react_timer = 0.0
+		_edge_blocked = false
+
+	# Target: delayed leader pos + lateral offset
+	var right := leader.model.global_transform.basis.x
+	right -= up * right.dot(up)
+	right = right.normalized()
+	var target := _delayed_leader_pos() + right * lateral_offset
+	var to_target := target - global_position
+	to_target -= up * to_target.dot(up)
+
+	var move_dir := Vector3.ZERO
+	var desired := 0.0
+	if _following and to_target.length() > 0.15:
+		move_dir = to_target.normalized()
+		desired = minf(FOLLOW_MAX_SPEED, sqrt(2.0 * FOLLOW_DECEL * 0.8 * maxf(dist - stop_distance, 0.0)))
+
+	var horiz := velocity - up * velocity.dot(up)
+	var speed := horiz.length()
+	var cur_dir := horiz / speed if speed > 0.1 else move_dir
+
+	# Ledge check
+	if move_dir != Vector3.ZERO and is_on_floor():
+		var look: float = 0.9 + 1.2 * speed * speed / (2.0 * FOLLOW_DECEL)
+		if not _floor_at(global_position + cur_dir * look, up):
+			_edge_blocked = true
+	if _edge_blocked:
+		desired = 0.0
+
+	var rate := FOLLOW_ACCEL if desired > speed else FOLLOW_DECEL
+	var new_speed := move_toward(speed, desired, rate * delta)
+	var dir: Vector3 = cur_dir
+	if move_dir != Vector3.ZERO and not _edge_blocked:
+		dir = cur_dir.lerp(move_dir, minf(STEER_RATE * delta, 1.0)).normalized()
+
+	velocity = dir * new_speed + up * velocity.dot(up)
+
+	# Spherical gravity, every frame (keeps is_on_floor() steady on the curved ground)
+	velocity -= up * GRAVITY * delta
+	move_and_slide()
+
+	# Facing and pose
+	var real := get_real_velocity()
+	real -= up * real.dot(up)
+	var real_speed := real.length()
+	var face := Vector3.ZERO
+	if real_speed > 0.4:
+		face = real
+	elif dist > 0.1:
+		face = to_leader
+	if face != Vector3.ZERO:
+		_turn_heading(face, up, FOLLOW_TURN_SPEED, delta)
+	pose_speed = real_speed / FOLLOW_MAX_SPEED
+	pose_air = not is_on_floor()
+	pose_duck = 0.0
+
+
+func _delayed_leader_pos() -> Vector3:
+	var wanted := _clock - follow_delay
+	var i := _times.size() - 1
+	while i > 0 and _times[i] > wanted:
+		i -= 1
+	return _points[i]
+
+
+func _floor_at(point: Vector3, up: Vector3) -> bool:
+	var q := PhysicsRayQueryParameters3D.create(point + up * 0.5, point - up * 1.5, 1)
+	return not get_world_3d().direct_space_state.intersect_ray(q).is_empty()
+
+
+func _recover(up: Vector3) -> void:
+	var behind := leader.model.global_transform.basis.z
+	behind -= up * behind.dot(up)
+	behind = behind.normalized()
+	var right := leader.model.global_transform.basis.x
+	right -= up * right.dot(up)
+	right = right.normalized()
+	for d in [3.0, 2.0, 1.2]:
+		var p: Vector3 = leader.global_position + behind * d + right * lateral_offset * 0.5
+		if _floor_at(p, up):
+			global_position = p + up * 0.05
+			velocity = Vector3.ZERO
+			_times.clear()
+			_points.clear()
+			_times.append(_clock)
+			_points.append(leader.global_position)
+			_following = false
+			_edge_blocked = false
+			_react_timer = 0.0
+			return
+
+
+# ---------------------------------------------------------------- duck and skill (lead only)
+func _update_duck(delta: float) -> void:
+	if Input.is_action_pressed("duck"):
+		_ducking = true
+	elif _ducking and _has_headroom():
+		_ducking = false
+	duck_amount = move_toward(duck_amount, 1.0 if _ducking else 0.0, DUCK_RATE * delta)
+	var h := lerpf(STAND_HEIGHT, DUCK_HEIGHT, duck_amount)
+	_capsule.height = h
+	_col.position.y = h * 0.5
+
+
+func _has_headroom() -> bool:
+	# The probe stands along the surface normal like the body does (global_transform carries the tilt).
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = _probe
+	q.transform = global_transform * Transform3D(Basis.IDENTITY, Vector3(0.0, STAND_HEIGHT * 0.5 + 0.08, 0.0))
+	q.collision_mask = 1
+	q.exclude = [get_rid()]
+	return get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty()
+
+
+func _update_skill(delta: float) -> void:
+	var down := Input.is_action_pressed("skill")
+	if down and not _skill_down:
+		_skill_down = true
+		role.skill_pressed(self)
+	elif not down and _skill_down:
+		_release_skill()
+	if _skill_down:
+		role.skill_held(self, delta)
+
+
+func _release_skill() -> void:
+	if _skill_down:
+		_skill_down = false
+		role.skill_released(self)

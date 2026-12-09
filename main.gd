@@ -27,7 +27,10 @@ const GRAIN_STRENGTH := 1.0        # relief of the fine soil grain
 # Shadow wall: at 1/3 moon radius on the dark side
 const SHADOW_WALL_DISTANCE := MOON_RADIUS / 3.0
 
-var player: Player
+var player: Astronaut                # whoever leads right now (the one you steer)
+var crew: Array[Astronaut] = []      # crew[0] leads, the others follow; rotated by _cycle_lead()
+var lander: Lander
+var hud: GameHud
 var cam_rig: CameraRig
 var footprints: Footprints
 var _moon_mesh: MeshInstance3D
@@ -43,8 +46,8 @@ func _ready() -> void:
 	_build_moon()
 	_build_shadow_wall()
 	_spawn_footprints()
-	_spawn_player()
-	_spawn_companions()
+	_spawn_lander()
+	_spawn_crew()
 	_spawn_camera()
 	_spawn_hud()
 	_play_background_music()
@@ -61,6 +64,9 @@ func _register_inputs() -> void:
 	_add_key_action("toggle_camera", [KEY_V])
 	_add_key_action("sprint", [KEY_SHIFT])
 	_add_key_action("call_companions", [KEY_F])
+	_add_key_action("skill", [KEY_Q])                # the lead's skill / tool
+	_add_key_action("switch_character", [KEY_TAB])   # next crew member takes the lead
+	_add_key_action("interact", [KEY_E])             # open the lander cargo bay when close
 
 
 func _add_key_action(action: StringName, keys: Array) -> void:
@@ -174,35 +180,55 @@ func _build_moon() -> void:
 
 
 # ---------------------------------------------------------------- actors
-func _spawn_player() -> void:
-	player = Player.new()
-	player.name = "Player"
-	player.position = SPAWN
-	player.moon_center = Vector3.ZERO
-	add_child(player)
-	player.model.footstep.connect(_on_footstep.bind(player.model))
-
-
-func _spawn_companions() -> void:
-	var cfgs: Array[Dictionary] = [
-		{"delay": 0.6, "stop": 2.2, "lat": -1.0, "back": 3.0, "accent": Color(0.2, 0.45, 0.95), "hair": Color(0.08, 0.08, 0.08)},
-		{"delay": 1.1, "stop": 3.6, "lat": 1.0, "back": 5.0, "accent": Color(0.2, 0.75, 0.35), "hair": Color(0.35, 0.2, 0.1)},
+## The three crew members. Each has a Role (roles/*.gd) that decides look, tool and skill.
+## To add a character: write a Role subclass and add a line here.
+func _spawn_crew() -> void:
+	var members: Array[Dictionary] = [
+		{"role": ExplorerRole.new(), "pos": SPAWN},
+		{"role": EngineerRole.new(), "pos": Vector3(sin(-0.05), 0.1, cos(-0.05)).normalized() * (MOON_RADIUS + 0.5)},
+		{"role": ScientistRole.new(), "pos": Vector3(sin(0.05), 0.1, cos(0.05)).normalized() * (MOON_RADIUS + 0.5)},
 	]
-	for cfg in cfgs:
-		var c := Companion.new()
-		c.leader = player
-		c.follow_delay = cfg["delay"]
-		c.stop_distance = cfg["stop"]
-		c.lateral_offset = cfg["lat"]
-		c.accent = cfg["accent"]
-		c.hair = cfg["hair"]
-		# Spawn companions around player on sphere surface
-		var angle: float = cfg["lat"] * 0.5
-		var dir := Vector3(sin(angle), 0.1, cos(angle)).normalized()
-		c.position = dir * (MOON_RADIUS + 0.5)
-		c.moon_center = Vector3.ZERO
-		add_child(c)
-		c.model.footstep.connect(_on_footstep.bind(c.model))
+	for m in members:
+		var a := Astronaut.new()
+		a.role = m["role"]
+		a.name = (m["role"] as Role).title
+		a.position = m["pos"]
+		a.moon_center = Vector3.ZERO
+		add_child(a)
+		a.model.footstep.connect(_on_footstep.bind(a.model))
+		crew.append(a)
+	_assign_roles_in_order()
+
+
+## crew[0] leads; crew[1] and crew[2] take the follower slots.
+func _assign_roles_in_order() -> void:
+	player = crew[0]
+	crew[0].make_lead()
+	for i in range(1, crew.size()):
+		crew[i].make_follower(crew[0], i - 1)
+	if hud != null:
+		hud.set_lead(player)
+
+
+## Rotate the lead: the next character steps up, the old lead drops to the back of the line.
+func _cycle_lead() -> void:
+	var old: Astronaut = crew.pop_front()
+	crew.append(old)
+	_assign_roles_in_order()
+
+
+func _spawn_lander() -> void:
+	lander = Lander.new()
+	lander.name = "Lander"
+	add_child(lander)
+	# Off to the side of the spawn: not toward the shadow wall, not toward the crew's start.
+	var sun_dir := -_sun.global_transform.basis.z
+	sun_dir.y = 0.0
+	sun_dir = sun_dir.normalized()
+	var side := sun_dir.cross(Vector3.UP).normalized()
+	var arc := 13.0 / MOON_RADIUS                      # about 13 m from the spawn point
+	var dir := (Vector3.UP * cos(arc) + side * sin(arc)).normalized()
+	lander.place(Vector3.ZERO, MOON_RADIUS, dir, SPAWN)
 
 
 func _spawn_camera() -> void:
@@ -210,20 +236,25 @@ func _spawn_camera() -> void:
 	cam_rig.target = player
 	cam_rig.moon_center = Vector3.ZERO
 	add_child(cam_rig)
-	player.camera_rig = cam_rig
+	for a in crew:
+		a.camera_rig = cam_rig
 
 
 func _spawn_hud() -> void:
-	var hud := GameHud.new()
+	hud = GameHud.new()
 	hud.camera_rig = cam_rig
-	hud.player = player
+	hud.lander = lander
+	hud.switch_requested.connect(_cycle_lead)
 	add_child(hud)
+	hud.set_lead(player)
 
 
 # ---------------------------------------------------------------- runtime input
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("call_companions"):
-		get_tree().call_group("companions", "call_now")
+		get_tree().call_group("astronauts", "call_now")
+	elif event.is_action_pressed("switch_character"):
+		_cycle_lead()
 
 
 # ---------------------------------------------------------------- earth

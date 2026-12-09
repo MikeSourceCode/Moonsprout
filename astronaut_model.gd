@@ -5,6 +5,7 @@ extends Node3D
 
 ## Emitted each time a foot plants while walking (left = the character's left foot).
 signal footstep(left: bool)
+signal tool_hit                  # the swing reached its strike frame (see play_swing)
 
 const UPPER := 0.32          # thigh length
 const LOWER := 0.32          # shin + boot length
@@ -24,6 +25,16 @@ var leg_l: Node3D
 var leg_r: Node3D
 var knee_l: Node3D
 var knee_r: Node3D
+
+var tool: Node3D             # what the right hand holds (set by equip)
+var tool_tip: Node3D         # the working end of the tool, in world space for sparks and hits
+
+const SWING_TIME := 0.55
+const SWING_HIT_AT := 0.5     # fraction of the swing at which tool_hit fires
+var _swing_t := -1.0          # <0 = not swinging
+var _hit_fired := false
+var _holding := 0.0           # 0..1 how far the right arm is raised for a held tool (blowtorch)
+var _holding_goal := false
 
 var _phase := 0.0
 var _swing := 0.0
@@ -127,6 +138,55 @@ func set_pose(speed_ratio: float, airborne: bool, duck_amount: float, delta: flo
 	arm_r.rotation.x = lerpf(sin(_phase) * arm_amp, 2.4, _air) + 0.5 * _duck
 	arm_l.rotation.z = -0.5 * _air
 	arm_r.rotation.z = 0.5 * _air
+	_apply_tool_arm(delta)
+
+
+## Put a tool in the right hand. The tool is built along +Y; it is turned to point forward, like a
+## sword held out, and `tip` is a Node3D somewhere inside it that marks the working end.
+func equip(new_tool: Node3D, tip: Node3D) -> void:
+	if tool != null:
+		tool.queue_free()
+	tool = new_tool
+	tool_tip = tip
+	tool.position = Vector3(0.0, -0.52, 0.0)
+	tool.rotation_degrees = Vector3(-100.0, 0.0, 0.0)
+	arm_r.add_child(tool)
+
+
+## Overhead swing with the tool: wind up, strike, recover. Emits tool_hit at the strike.
+func play_swing() -> void:
+	if _swing_t < 0.0:
+		_swing_t = 0.0
+		_hit_fired = false
+
+
+## Hold the tool out in front (blowtorch) while true.
+func set_holding(on: bool) -> void:
+	_holding_goal = on
+
+
+func _apply_tool_arm(delta: float) -> void:
+	_holding = move_toward(_holding, 1.0 if _holding_goal else 0.0, delta * 8.0)
+	if _holding > 0.0:
+		arm_r.rotation.x = lerpf(arm_r.rotation.x, 0.55, _holding)
+		arm_r.rotation.z = lerpf(arm_r.rotation.z, 0.0, _holding)
+	if _swing_t < 0.0:
+		return
+	_swing_t += delta / SWING_TIME
+	var t := _swing_t
+	var a: float
+	if t < 0.4:
+		a = lerpf(arm_r.rotation.x, 2.6, smoothstep(0.0, 0.4, t))       # wind up over the shoulder
+	elif t < 0.6:
+		a = lerpf(2.6, -0.3, smoothstep(0.4, 0.6, t))                  # strike
+	else:
+		a = lerpf(-0.3, arm_r.rotation.x, smoothstep(0.6, 1.0, t))     # recover
+	arm_r.rotation.x = a
+	if not _hit_fired and t >= SWING_HIT_AT:
+		_hit_fired = true
+		tool_hit.emit()
+	if t >= 1.0:
+		_swing_t = -1.0
 
 
 func _crossed(a: float, b: float, t: float) -> bool:

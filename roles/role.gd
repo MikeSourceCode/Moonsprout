@@ -1,0 +1,121 @@
+class_name Role
+extends RefCounted
+## Who an astronaut IS: look, tool and skill. One subclass per character (see explorer.gd,
+## engineer.gd, scientist.gd). To give a character a new ability, override the hooks below; the
+## Astronaut calls them and knows nothing else about the role.
+##
+## Hooks (all optional):
+##   build_tool(model)          attach the tool / gear to the model (called once)
+##   skill_pressed(user)        the skill button / key went down
+##   skill_held(user, delta)    every physics step while it is held
+##   skill_released(user)       the button / key came up
+##   on_tool_hit(user)          the swing animation reached its strike frame
+##   can(skill_id)              capability check, e.g. interactables asking "can this one repair?"
+
+var id: StringName = &"role"
+var title := "Astronaut"
+var tagline := ""                       # one line for the HUD
+var accent := Color(0.2, 0.45, 0.95)    # suit trim colour
+var hair := Color(0.1, 0.1, 0.1)
+var tool_name := "Tool"                 # label of the on-screen skill button
+var skills: Array[StringName] = []      # capabilities, e.g. &"build", &"climb", &"lab"
+
+
+func can(skill_id: StringName) -> bool:
+	return skills.has(skill_id)
+
+
+func build_tool(_model: AstronautModel) -> void:
+	pass
+
+
+func skill_pressed(_user: Astronaut) -> void:
+	pass
+
+
+func skill_held(_user: Astronaut, _delta: float) -> void:
+	pass
+
+
+func skill_released(_user: Astronaut) -> void:
+	pass
+
+
+func on_tool_hit(_user: Astronaut) -> void:
+	pass
+
+
+# ---------------------------------------------------------------- helpers for building tools
+static func mat(color: Color, rough := 0.6, metal := 0.0) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = color
+	m.roughness = rough
+	m.metallic = metal
+	return m
+
+
+static func mesh_at(parent: Node3D, mesh: Mesh, pos: Vector3, material: Material, rot_deg := Vector3.ZERO) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.mesh = mesh
+	mi.material_override = material
+	mi.position = pos
+	mi.rotation_degrees = rot_deg
+	parent.add_child(mi)
+	return mi
+
+
+static func box(parent: Node3D, size: Vector3, pos: Vector3, material: Material, rot_deg := Vector3.ZERO) -> MeshInstance3D:
+	var m := BoxMesh.new()
+	m.size = size
+	return mesh_at(parent, m, pos, material, rot_deg)
+
+
+static func cyl(parent: Node3D, radius: float, height: float, pos: Vector3, material: Material, rot_deg := Vector3.ZERO, top_radius := -1.0) -> MeshInstance3D:
+	var m := CylinderMesh.new()
+	m.bottom_radius = radius
+	m.top_radius = radius if top_radius < 0.0 else top_radius
+	m.height = height
+	m.radial_segments = 16
+	m.rings = 1
+	return mesh_at(parent, m, pos, material, rot_deg)
+
+
+## Little yellow spark burst at a world position (hammer strikes, axe chips). Frees itself.
+static func spark_burst(world: Node, at: Vector3, up: Vector3, color := Color(1.0, 0.8, 0.3)) -> void:
+	var pm := ParticleProcessMaterial.new()
+	pm.direction = up
+	pm.spread = 70.0
+	pm.initial_velocity_min = 1.5
+	pm.initial_velocity_max = 4.0
+	pm.gravity = -up * 4.0
+	pm.scale_min = 0.5
+	pm.scale_max = 1.0
+	var fade := Gradient.new()
+	fade.set_color(0, color)
+	fade.set_color(1, Color(color.r, color.g * 0.5, 0.0, 0.0))
+	var ramp := GradientTexture1D.new()
+	ramp.gradient = fade
+	pm.color_ramp = ramp
+	var bit := SphereMesh.new()
+	bit.radius = 0.025
+	bit.height = 0.05
+	bit.radial_segments = 6
+	bit.rings = 3
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.vertex_color_use_as_albedo = true
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	bit.material = m
+	var p := GPUParticles3D.new()
+	p.amount = 18
+	p.lifetime = 0.6
+	p.one_shot = true
+	p.explosiveness = 1.0
+	p.local_coords = false
+	p.process_material = pm
+	p.draw_pass_1 = bit
+	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	world.add_child(p)
+	p.global_position = at
+	p.emitting = true
+	p.finished.connect(p.queue_free)
