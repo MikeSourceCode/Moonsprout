@@ -90,31 +90,46 @@ func _setup_model(accent: Color, hair: Color) -> void:
 	_place_model(global_transform, heading, 0.0)
 
 
+const DUST_GRAVITY := 1.6          # m/s^2 pulling the dust back to the ground
+
+## A big, soft burst of regolith dust: a flattened fountain of fat puffs that swell as they drift
+## outwards, fade slowly and settle back toward the moon.
 func _make_dust() -> GPUParticles3D:
 	var pm := ParticleProcessMaterial.new()
 	pm.direction = Vector3.UP
-	pm.spread = 80.0
-	pm.initial_velocity_min = 0.8
-	pm.initial_velocity_max = 2.2
-	pm.gravity = Vector3(0.0, -1.5, 0.0)
-	pm.damping_min = 0.8
-	pm.damping_max = 1.6
-	pm.scale_min = 0.6
-	pm.scale_max = 1.5
+	pm.spread = 88.0
+	pm.flatness = 0.45               # squash the fountain toward the ground: more of a rolling ring
+	pm.initial_velocity_min = 1.2
+	pm.initial_velocity_max = 3.4
+	pm.gravity = Vector3(0.0, -DUST_GRAVITY, 0.0)   # re-aimed at the moon centre on every puff
+	pm.damping_min = 1.4
+	pm.damping_max = 2.6
+	pm.scale_min = 1.0
+	pm.scale_max = 2.4
 	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
-	pm.emission_sphere_radius = 0.3
+	pm.emission_sphere_radius = 0.45
+	# puffs swell while they drift
+	var swell := Curve.new()
+	swell.add_point(Vector2(0.0, 0.5))
+	swell.add_point(Vector2(0.35, 1.0))
+	swell.add_point(Vector2(1.0, 1.7))
+	var swell_tex := CurveTexture.new()
+	swell_tex.curve = swell
+	pm.scale_curve = swell_tex
+	# bright and fairly solid at first, then a long fade
 	var fade := Gradient.new()
-	fade.set_color(0, Color(0.85, 0.85, 0.83, 0.6))
-	fade.set_color(1, Color(0.85, 0.85, 0.83, 0.0))
+	fade.set_color(0, Color(0.92, 0.91, 0.88, 0.9))
+	fade.set_color(1, Color(0.80, 0.79, 0.77, 0.0))
+	fade.add_point(0.45, Color(0.86, 0.85, 0.82, 0.55))
 	var ramp := GradientTexture1D.new()
 	ramp.gradient = fade
 	pm.color_ramp = ramp
 
 	var puff := SphereMesh.new()
-	puff.radius = 0.08
-	puff.height = 0.16
-	puff.radial_segments = 8
-	puff.rings = 4
+	puff.radius = 0.13
+	puff.height = 0.26
+	puff.radial_segments = 10
+	puff.rings = 5
 	var mat := StandardMaterial3D.new()
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -122,20 +137,25 @@ func _make_dust() -> GPUParticles3D:
 	puff.material = mat
 
 	var p := GPUParticles3D.new()
-	p.amount = 16
-	p.lifetime = 1.0
+	p.amount = 56
+	p.lifetime = 1.7
 	p.one_shot = true
-	p.explosiveness = 1.0
+	p.explosiveness = 0.95
 	p.emitting = false
 	p.local_coords = false
 	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	p.visibility_aabb = AABB(Vector3(-7.0, -3.0, -7.0), Vector3(14.0, 9.0, 14.0))
 	p.process_material = pm
 	p.draw_pass_1 = puff
 	p.position = Vector3(0.0, 0.08, 0.0)
 	return p
 
 
-func _puff() -> void:
+## strength 0..1: 1 = a full jump puff, less = a smaller one (soft landings).
+func _puff(strength := 1.0) -> void:
+	var pm := _dust.process_material as ParticleProcessMaterial
+	pm.gravity = -get_up() * DUST_GRAVITY          # toward the moon, whichever side we stand on
+	_dust.amount_ratio = clampf(strength, 0.3, 1.0)
 	_dust.restart()
 
 

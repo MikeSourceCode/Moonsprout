@@ -150,8 +150,11 @@ func _build_moon() -> void:
 	var sphere := SphereMesh.new()
 	sphere.radius = MOON_RADIUS
 	sphere.height = MOON_RADIUS * 2.0
-	sphere.radial_segments = 64
-	sphere.rings = 32
+	# Fine tessellation: the collision shape is a perfect sphere, the mesh is a polygon inscribed in
+	# it. At 64 x 32 the ground could sit ~10 cm below where feet and boot prints are, at
+	# 192 x 96 it is under 1 cm. (The shader overrides the normals, so shading is not affected.)
+	sphere.radial_segments = 192
+	sphere.rings = 96
 
 	var mi := MeshInstance3D.new()
 	mi.mesh = sphere

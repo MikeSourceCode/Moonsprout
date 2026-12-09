@@ -120,7 +120,7 @@ func _update_physics(delta: float) -> void:
 	move_and_slide()
 
 	if is_on_floor() and not _was_on_floor and pre_vy < -LAND_DUST_SPEED:
-		_puff()                           # landing: dust
+		_puff(clampf(-pre_vy / 6.0, 0.35, 1.0))     # landing: dust, bigger for harder landings
 	_was_on_floor = is_on_floor()
 	jump_hold_ratio = (_hold_time / JUMP_HOLD_MAX) if _jumping else 0.0
 
