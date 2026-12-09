@@ -237,3 +237,25 @@ func _dot(img: Image, cx: float, cy: float, r: float) -> void:
 				continue
 			if Vector2(x - cx, y - cy).length() <= r:
 				img.set_pixel(x, y, Color.BLACK)
+
+
+# Align model's local UP (Y) to surface normal. Call every frame with delta.
+func align_to_surface(surface_up: Vector3, delta: float) -> void:
+	if body == null:
+		return
+	# Construct basis with surface_up as Y, and project model's forward onto tangent plane
+	var forward = body.global_transform.basis.z
+	forward -= surface_up * forward.dot(surface_up)
+	if forward.length() < 0.001:
+		forward = Vector3.FORWARD
+	forward = forward.normalized()
+	var right = surface_up.cross(forward).normalized()
+	forward = right.cross(surface_up)
+	
+	var target_basis = Basis(right, surface_up, forward)
+	var current_basis = body.global_transform.basis
+	
+	# Smoothly slerp rotation
+	var current_rot = Quaternion(current_basis)
+	var target_rot = Quaternion(target_basis)
+	body.rotation = current_rot.slerp(target_rot, 15.0 * delta).get_euler()

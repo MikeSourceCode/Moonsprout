@@ -39,10 +39,16 @@ func _ready() -> void:
 
 
 ## pos = ground position of the foot, yaw = heading (rotation about Y) of the walker.
-func stamp(pos: Vector3, yaw: float) -> void:
+## up = surface normal at the foot position (for spherical worlds).
+func stamp(pos: Vector3, yaw: float, up: Vector3 = Vector3.UP) -> void:
 	var mi := _meshes[_next]
-	mi.global_position = pos + Vector3(0.0, LIFT, 0.0)
-	mi.rotation = Vector3(0.0, yaw, 0.0)
+	mi.global_position = pos + up * LIFT
+	# Align plane to surface normal, then rotate around up by yaw
+	var forward = Vector3(sin(yaw), 0.0, cos(yaw))
+	forward -= up * forward.dot(up)
+	forward = forward.normalized()
+	var right = up.cross(forward).normalized()
+	mi.global_transform = Transform3D(Basis(right, up, forward), mi.global_position)
 	mi.visible = true
 	_mats[_next].albedo_color.a = START_ALPHA
 	_born[_next] = _clock

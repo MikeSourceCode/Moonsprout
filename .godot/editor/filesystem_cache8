@@ -1,0 +1,15 @@
+ea4bc82a6ad023ab7ee23ee620429895
+::res://::1796800886
+astronaut_model.gd::GDScript::-1::1796767741::0::1::::AstronautModel<>Node3D<>::
+camera_rig.gd::GDScript::-1::1796768770::0::1::::CameraRig<>Node3D<>::
+companion.gd::GDScript::-1::1796794429::0::1::::Companion<>SphereWalker<>::
+footprints.gd::GDScript::-1::1796765903::0::1::::Footprints<>Node3D<>::
+hud.gd::GDScript::-1::1796715282::0::1::::GameHud<>CanvasLayer<>::
+main.gd::GDScript::-1::1796786922::0::1::::<>Node3D<>::
+main.tscn::PackedScene::5731951317595467845::1796796398::0::1::::<><>::res://main.gd
+moon_surface.gdshader::Shader::-1::1796786485::0::1::::<><>::
+player.gd::GDScript::-1::1796796783::0::1::::Player<>SphereWalker<>::
+README.md::TextFile::-1::1796715586::0::1::::<><>::
+sphere_walker.gd::GDScript::-1::1796794373::0::1::::SphereWalker<>CharacterBody3D<>::
+::res://audio/::1796719744
+road_trip.mp3::AudioStreamMP3::9126075124266087295::1796718807::1796719744::1::::<><>::

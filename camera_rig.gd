@@ -1,7 +1,7 @@
 class_name CameraRig
 extends Node3D
 ## Yaw pivot -> pitch pivot -> SpringArm3D -> Camera3D.
-## Hold the right mouse button (or drag with the left one) to look around.
+## Follows player on spherical surface. Hold right mouse to look around.
 
 signal mode_changed(shoulder: bool)
 
@@ -9,14 +9,15 @@ const FOLLOW_HEIGHT := 1.5
 const FOLLOW_SMOOTH := 12.0
 const DUCK_DROP := 0.4
 const MOUSE_SENS := 0.003
-const LEFT_DRAG_LOOK := true      # left-drag on empty space also looks (needed for touch); false = right mouse only
-const PITCH_MIN := -1.0472       # -60 degrees (looking down)
-const PITCH_MAX := 0.6981        # +40 degrees (looking up)
+const LEFT_DRAG_LOOK := true
+const PITCH_MIN := -1.0472   # -60 deg
+const PITCH_MAX := 0.6981    # +40 deg
 const BLEND_RATE := 6.0
 const SHOULDER := {"length": 2.2, "h": 0.7, "v": 0.3, "fov": 65.0}
 const THIRD := {"length": 6.0, "h": 0.0, "v": 1.0, "fov": 75.0}
 
 var target: Player
+var moon_center: Vector3 = Vector3.ZERO
 var shoulder_mode := true
 
 var yaw_pivot: Node3D
@@ -40,7 +41,7 @@ func _ready() -> void:
 	sphere.radius = 0.25
 	spring.shape = sphere
 	spring.margin = 0.2
-	spring.collision_mask = 1                      # world only
+	spring.collision_mask = 1
 	spring.spring_length = float(SHOULDER["length"])
 	pitch_pivot.add_child(spring)
 
@@ -53,9 +54,7 @@ func _ready() -> void:
 
 	if target != null:
 		spring.add_excluded_object(target.get_rid())
-		yaw_pivot.global_position = target.global_position + Vector3(0.0, FOLLOW_HEIGHT, 0.0)
-	yaw_pivot.rotation.y = _yaw
-	pitch_pivot.rotation.x = _pitch
+		_update_pivot_position()
 
 
 func get_yaw() -> float:
@@ -74,7 +73,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			_looking = mb.pressed
 			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if mb.pressed else Input.MOUSE_MODE_VISIBLE
 		elif mb.button_index == MOUSE_BUTTON_LEFT and LEFT_DRAG_LOOK:
-			_looking = mb.pressed       # left-drag on empty space also looks (touch friendly)
+			_looking = mb.pressed
 	elif event is InputEventMouseMotion and _looking:
 		var mm := event as InputEventMouseMotion
 		_yaw -= mm.relative.x * MOUSE_SENS
@@ -90,16 +89,36 @@ func _process(delta: float) -> void:
 	if target == null:
 		return
 
-	# Follow with smoothing; lower the pivot while ducking.
-	var goal := target.global_position + Vector3(0.0, FOLLOW_HEIGHT - DUCK_DROP * target.duck_amount, 0.0)
-	yaw_pivot.global_position = yaw_pivot.global_position.lerp(goal, 1.0 - exp(-FOLLOW_SMOOTH * delta))
-	yaw_pivot.rotation.y = _yaw
-	pitch_pivot.rotation.x = _pitch
+	# Surface normal
+	var up_dir = (target.global_position - moon_center).normalized()
+	if up_dir == Vector3.ZERO:
+		up_dir = Vector3.UP
 
-	# Blend between the two perspectives.
+	# Follow with smoothing on tangent plane
+	var goal = target.global_position + up_dir * (FOLLOW_HEIGHT - DUCK_DROP * target.duck_amount)
+	yaw_pivot.global_position = yaw_pivot.global_position.lerp(goal, 1.0 - exp(-FOLLOW_SMOOTH * delta))
+
+	# Yaw around surface normal, pitch relative to tangent plane
+	yaw_pivot.global_transform = Transform3D(Basis(up_dir, _yaw), yaw_pivot.global_position)
+	var pitch_axis = up_dir.cross(pitch_pivot.global_transform.basis.z).normalized()
+	pitch_pivot.global_transform = Transform3D(Basis(pitch_axis, _pitch), pitch_pivot.global_position)
+
+	# Blend perspectives
 	var m: Dictionary = SHOULDER if shoulder_mode else THIRD
 	var w := 1.0 - exp(-BLEND_RATE * delta)
 	spring.spring_length = lerpf(spring.spring_length, float(m["length"]), w)
 	camera.h_offset = lerpf(camera.h_offset, float(m["h"]), w)
 	camera.v_offset = lerpf(camera.v_offset, float(m["v"]), w)
 	camera.fov = lerpf(camera.fov, float(m["fov"]), w)
+
+
+func _update_pivot_position() -> void:
+	if target == null:
+		return
+	var up_dir = (target.global_position - moon_center).normalized()
+	if up_dir == Vector3.ZERO:
+		up_dir = Vector3.UP
+	yaw_pivot.global_position = target.global_position + up_dir * FOLLOW_HEIGHT
+	yaw_pivot.global_transform = Transform3D(Basis(up_dir, _yaw), yaw_pivot.global_position)
+	var pitch_axis = up_dir.cross(pitch_pivot.global_transform.basis.z).normalized()
+	pitch_pivot.global_transform = Transform3D(Basis(pitch_axis, _pitch), pitch_pivot.global_position)
