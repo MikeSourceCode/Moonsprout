@@ -307,48 +307,28 @@ func _play_background_music() -> void:
 
 
 # ---------------------------------------------------------------- shadow wall
+# An invisible wall at 1/3 of the moon radius from the centre, toward the dark side (the way the
+# sunlight travels), so nobody wanders into the dark. It lives on its own physics layer (4):
+# astronauts collide with it, the camera's spring arm (layer 1 only) does not.
 func _build_shadow_wall() -> void:
-	# Invisible wall at 1/3 moon radius on the dark side (opposite sun direction)
 	var wall := StaticBody3D.new()
-	wall.collision_layer = 1
-	wall.collision_mask = 1 << 1 | 1 << 2  # player + companions
+	wall.collision_layer = 1 << 3
+	wall.collision_mask = 0
 	wall.name = "ShadowWall"
-	
-	# Simple approach: a large box at the shadow boundary, spanning the moon height
-	# Width covers the terminator region, height covers full sphere, depth is thin
-	var radius := SHADOW_WALL_DISTANCE
-	var height := MOON_RADIUS * 2.5
-	var width := MOON_RADIUS * 1.5  # covers ~90 degrees of arc
-	var depth := 1.0
-	
+
+	# Wide and tall enough to span the whole circle where this plane cuts the moon.
 	var shape := BoxShape3D.new()
-	shape.size = Vector3(width, height, depth)
-	
+	shape.size = Vector3(MOON_RADIUS * 2.4, MOON_RADIUS * 2.6, 1.0)
 	var col := CollisionShape3D.new()
 	col.shape = shape
 	wall.add_child(col)
 	add_child(wall)
 	_shadow_wall = wall
 
-
-func _update_shadow_wall() -> void:
-	if _shadow_wall == null or _sun == null:
-		return
-	
-	# Dark side is opposite to sun direction (projected to horizontal plane)
+	# The sun does not move, so place it once: normal = horizontal sun travel direction.
 	var sun_dir := -_sun.global_transform.basis.z
 	sun_dir.y = 0.0
 	if sun_dir.length() < 0.001:
 		sun_dir = Vector3(0.0, 0.0, -1.0)
 	sun_dir = sun_dir.normalized()
-	
-	# Rotate wall so its concave side faces the dark side (away from sun)
-	# The wall arc spans 0 to PI in local XZ, opening toward +X
-	# We want the opening to face sun_dir (so dark side is blocked)
-	var angle := atan2(sun_dir.x, sun_dir.z)
-	_shadow_wall.global_rotation = Vector3(0.0, angle, 0.0)
-	_shadow_wall.global_position = Vector3.ZERO
-
-
-func _process(delta: float) -> void:
-	_update_shadow_wall()
+	wall.global_transform = Transform3D(Basis(Vector3.UP, atan2(sun_dir.x, sun_dir.z)), sun_dir * SHADOW_WALL_DISTANCE)

@@ -44,7 +44,7 @@ var _was_on_floor := false
 
 func _ready() -> void:
 	collision_layer = 1 << 1
-	collision_mask = 1
+	collision_mask = 1 | (1 << 3)      # world + the shadow wall
 	floor_snap_length = 0.2
 
 	_capsule = CapsuleShape3D.new()

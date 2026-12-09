@@ -35,7 +35,7 @@ var _edge_blocked := false
 func _ready() -> void:
 	add_to_group("companions")
 	collision_layer = 1 << 2
-	collision_mask = 1
+	collision_mask = 1 | (1 << 3)      # world + the shadow wall
 	floor_snap_length = 0.2
 
 	var capsule := CapsuleShape3D.new()
