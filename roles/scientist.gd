@@ -36,24 +36,24 @@ func build_tool(model: AstronautModel) -> void:
 
 	# Flame: an emissive cone (hidden until used) plus a warm glow.
 	var cone := CylinderMesh.new()
-	cone.bottom_radius = 0.045
+	cone.bottom_radius = 0.075
 	cone.top_radius = 0.0
-	cone.height = 0.34
+	cone.height = 0.55
 	cone.radial_segments = 10
 	cone.rings = 1
 	var fm := StandardMaterial3D.new()
 	fm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	fm.albedo_color = Color(0.55, 0.8, 1.0)
+	fm.albedo_color = Color(0.75, 0.92, 1.0)
 	fm.emission_enabled = true
-	fm.emission = Color(0.35, 0.65, 1.0)
-	fm.emission_energy_multiplier = 2.0
-	_flame = mesh_at(tip, cone, Vector3(0.0, 0.17, 0.0), fm)
+	fm.emission = Color(0.4, 0.7, 1.0)
+	fm.emission_energy_multiplier = 5.0
+	_flame = mesh_at(tip, cone, Vector3(0.0, 0.27, 0.0), fm)
 	_flame.visible = false
 	_flame.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_glow = OmniLight3D.new()
 	_glow.light_color = Color(0.6, 0.75, 1.0)
-	_glow.omni_range = 4.0
-	_glow.light_energy = 1.4
+	_glow.omni_range = 5.0
+	_glow.light_energy = 2.5
 	_glow.shadow_enabled = false
 	_glow.position = Vector3(0.0, 0.2, 0.0)
 	_glow.visible = false
@@ -75,7 +75,7 @@ func skill_held(_user: Astronaut, delta: float) -> void:
 	_t += delta
 	var flicker := 1.0 + 0.18 * sin(_t * 47.0) + 0.1 * sin(_t * 23.0)
 	_flame.scale = Vector3(1.0, flicker, 1.0)
-	_glow.light_energy = 1.2 + 0.4 * sin(_t * 31.0)
+	_glow.light_energy = 2.2 + 0.6 * sin(_t * 31.0)
 
 
 func skill_released(user: Astronaut) -> void:

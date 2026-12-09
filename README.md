@@ -11,8 +11,10 @@ Small 3D lunar platformer prototype: astronauts on the moon, with farming and hy
 - WASD move (relative to the camera), Space jump (hold = higher), C / Ctrl duck
 - V or the top-left button: over-the-shoulder / third-person
 - Right mouse held (or left-drag on empty space): look around. Esc releases the mouse.
-- On-screen JUMP / DUCK buttons on the right feed the same input actions.
-- F: call the companions (they skip their reaction delay and run to you).
+- Tab or the SWITCH button: the next crew member takes the lead (the camera glides over).
+- Q (hold) or the skill button: use the lead's tool. E: open the lander cargo bay when close to it.
+- On-screen SWITCH / skill / JUMP / DUCK buttons on the right feed the same input actions.
+- F: call the others (they skip their reaction delay and run to the lead).
 - The bar under the camera button shows how long the jump boost is still active.
 
 ## Layout
@@ -23,19 +25,47 @@ Small 3D lunar platformer prototype: astronauts on the moon, with farming and hy
 - The astronaut companions wait at the gate and at ledges. If you get more than
   18 m away they catch up by teleporting behind you.
 
+## Crew
+Three astronauts, one `Astronaut` class (`astronaut.gd`). The lead is steered by you, the others
+follow. What a character can DO lives in its role, one file each in `roles/`:
+
+| Role | Suit | Tool | Skill today | Planned |
+|---|---|---|---|---|
+| Explorer | orange | climbing axe + rope coil | axe swing | anchor the rope, climb |
+| Engineer | blue | hammer | hammer swing | repair, build |
+| Scientist | green | blowtorch (hold) | torch flame | lab work, planting, experiments |
+
+To change what a character does, override the hooks in its role (`skill_pressed`, `skill_held`,
+`skill_released`, `on_tool_hit`, `can()`; see `roles/role.gd`). To add a character: write a `Role`
+subclass and add one line to `_spawn_crew()` in `main.gd`.
+
+## Lander
+`lander.gd`: a lunar module with cargo crates, a few metres from the spawn point. Within 7 m the HUD
+offers `[E]` to open the cargo bay (Storage / Food / Materials / Life support). The items are
+placeholders in `Lander.CARGO`.
+
 ## Files
-- `main.gd` world, craters, stars, light, spawns everything
-- `player.gd` movement, hold-to-jump, duck with headroom check
-- `astronaut_model.gd` procedural minifigure astronaut and its poses
-- `camera_rig.gd` two camera perspectives with collision
-- `hud.gd` right-side buttons and camera toggle
-- `companion.gd` the two followers
+- `main.gd` world, craters, stars, light, spawns everything, rotates the lead
+- `astronaut.gd` the crew member: lead movement, hold-to-jump, duck, follower behaviour, skill input
+- `sphere_walker.gd` base class: gravity towards the moon centre, surface alignment, smooth rendering
+- `roles/` `role.gd` (base + helpers), `explorer.gd`, `engineer.gd`, `scientist.gd`
+- `astronaut_model.gd` procedural minifigure astronaut, its poses, tool holding and swing
+- `camera_rig.gd` two camera perspectives with collision; keeps a heading along the moon surface
+- `hud.gd` right-side buttons, crew card, lander prompt and cargo panel
+- `lander.gd` the lunar module
 - `footprints.gd` boot prints (pooled, they fade out)
+
+## Round-moon notes
+Gravity points at the moon centre, so `up` is the surface normal under the feet. Anything that
+rotates things "around Y" or compares against world up is wrong on the side of the moon:
+CharacterBody3D needs `up_direction` set every physics step (done in `_align_to_surface`), facing
+is a world-space tangent vector (`heading`), and the camera yaw is a heading carried along the
+surface, not an angle.
 
 ## Tuning
 | What | Where |
 |---|---|
-| Jump heights | `GRAVITY`, `JUMP_START`, `JUMP_HOLD_ACCEL`, `JUMP_HOLD_MAX` in `player.gd` |
+| Jump heights | `GRAVITY`, `JUMP_START`, `JUMP_HOLD_ACCEL`, `JUMP_HOLD_MAX` in `astronaut.gd` |
 | Brightness | `EXPOSURE`, `SUN_ENERGY` in `main.gd` |
 | Star count / size | `STAR_COUNT`, `STAR_MIN_SIZE`, `STAR_MAX_SIZE` |
 | Crater sizes / counts | `CRATER_SPECS` (count, min px, max px; 10 px = 1 m) |
@@ -43,7 +73,7 @@ Small 3D lunar platformer prototype: astronauts on the moon, with farming and hy
 | Earth size / position | `EARTH_RADIUS`, `EARTH_DISTANCE`, `EARTH_DIRECTION` in `main.gd` |
 | Footprint count / fade | `MAX_PRINTS`, `LIFETIME`, `FADE_TIME` in `footprints.gd` |
 | Left-drag camera look | `LEFT_DRAG_LOOK` in `camera_rig.gd` |
-| Landing dust threshold | `LAND_DUST_SPEED` in `player.gd` |
+| Landing dust threshold | `LAND_DUST_SPEED` in `astronaut.gd`; dust size and count in `_make_dust()` in `sphere_walker.gd` |
 | Camera framing | `SHOULDER` and `THIRD` in `camera_rig.gd` |
-| Companion reaction / delay | exports on `companion.gd`, set in `_spawn_companions()` |
-| Companion catch-up distance | `RECOVER_DISTANCE` in `companion.gd` |
+| Follower delay / distance / side | `SLOTS` in `astronaut.gd` |
+| Follower catch-up distance | `RECOVER_DISTANCE` in `astronaut.gd` |

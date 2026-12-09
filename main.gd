@@ -185,8 +185,8 @@ func _build_moon() -> void:
 func _spawn_crew() -> void:
 	var members: Array[Dictionary] = [
 		{"role": ExplorerRole.new(), "pos": SPAWN},
-		{"role": EngineerRole.new(), "pos": Vector3(sin(-0.05), 0.1, cos(-0.05)).normalized() * (MOON_RADIUS + 0.5)},
-		{"role": ScientistRole.new(), "pos": Vector3(sin(0.05), 0.1, cos(0.05)).normalized() * (MOON_RADIUS + 0.5)},
+		{"role": EngineerRole.new(), "pos": (SPAWN + Vector3(-2.5, 0.0, 2.5)).normalized() * (MOON_RADIUS + 0.5)},
+		{"role": ScientistRole.new(), "pos": (SPAWN + Vector3(2.5, 0.0, 4.0)).normalized() * (MOON_RADIUS + 0.5)},
 	]
 	for m in members:
 		var a := Astronaut.new()
