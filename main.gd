@@ -50,6 +50,7 @@ func _ready() -> void:
 	_spawn_crew()
 	_spawn_camera()
 	_spawn_hud()
+	GameSettings.load_settings()
 	_play_background_music()
 
 
@@ -329,13 +330,16 @@ func _on_footstep(left: bool, model: AstronautModel) -> void:
 
 func _play_background_music() -> void:
 	var audio_player := AudioStreamPlayer.new()
+	audio_player.name = "Music"
 	var stream := ResourceLoader.load("res://audio/road_trip.mp3")
 	if stream:
+		if "loop" in stream:
+			stream.loop = true                 # keep playing when the track ends
 		audio_player.stream = stream
+		audio_player.bus = GameSettings.MUSIC_BUS   # volume and on/off come from the pause menu settings
 		audio_player.volume_db = -10.0
 		audio_player.autoplay = true
 		add_child(audio_player)
-
 
 # ---------------------------------------------------------------- shadow wall
 # An invisible wall at 1/3 of the moon radius from the centre, toward the dark side (the way the
