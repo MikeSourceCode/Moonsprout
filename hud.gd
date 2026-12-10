@@ -1,6 +1,6 @@
 class_name GameHud
 extends CanvasLayer
-## On-screen buttons (right side), camera toggle, crew card, lander prompt and cargo panel.
+## On-screen buttons (right side), camera toggle, crew card, lander prompt and inventory screens.
 ## The buttons press the same input actions as the keyboard, so there is one code path.
 
 signal switch_requested
@@ -15,11 +15,7 @@ var _bar_shown := 0.0
 var _skill_button: Button
 var _crew_label: Label
 var _prompt: Button
-var _panel: PanelContainer
-var _panel_title: Label
-var _panel_list: VBoxContainer
-var _tab_buttons: Dictionary = {}
-var _tab := "Storage"
+var inventory_panel: InventoryPanel
 var _toast: Label
 var _toast_tween: Tween
 
@@ -56,6 +52,13 @@ func _ready() -> void:
 	box.add_child(_skill_button)
 	box.add_child(_make_action_button("JUMP", &"jump"))
 	box.add_child(_make_action_button("DUCK", &"duck"))
+	var bag_b := Button.new()
+	bag_b.text = "BAG  [I]"
+	bag_b.focus_mode = Control.FOCUS_NONE
+	bag_b.custom_minimum_size = Vector2(170.0, 44.0)
+	bag_b.add_theme_font_size_override("font_size", 20)
+	bag_b.pressed.connect(_toggle_bag)
+	box.add_child(bag_b)
 
 	# Camera toggle, top left.
 	_cam_button = Button.new()
@@ -103,12 +106,12 @@ func _ready() -> void:
 	_prompt.offset_top = -90.0
 	_prompt.offset_bottom = -90.0
 	_prompt.visible = false
-	_prompt.pressed.connect(_open_panel)
+	_prompt.pressed.connect(_open_lander)
 	root.add_child(_prompt)
 
 	# Controls label, bottom left.
 	var label := Label.new()
-	label.text = "WASD move | Space jump | C duck | Q skill | Tab switch | E lander | V camera | F call | RMB look\nEsc menu | F5 quick save | F9 quick load"
+	label.text = "WASD move | Space jump | C duck | Q skill | Tab switch | E lander | V camera | F call | RMB look\nI bag | Esc menu | F5 quick save | F9 quick load"
 	label.anchor_left = 0.0
 	label.anchor_right = 0.0
 	label.anchor_top = 1.0
@@ -137,14 +140,16 @@ func _ready() -> void:
 	add_child(toast_layer)
 	toast_layer.add_child(_toast)
 
-	_build_panel(root)
+	inventory_panel = InventoryPanel.new()
+	inventory_panel.closed.connect(func() -> void: get_tree().paused = false)
+	root.add_child(inventory_panel)
 	if player != null:
 		set_lead(player)
 
 
 ## True while the cargo panel is open (it owns the Esc key then).
 func is_open() -> bool:
-	return _panel != null and _panel.visible
+	return inventory_panel != null and inventory_panel.visible
 
 
 func show_toast(text: String) -> void:
@@ -176,18 +181,21 @@ func _process(delta: float) -> void:
 	# Rises instantly, falls back smoothly so even a short tap stays readable.
 	_bar_shown = target if target > _bar_shown else lerpf(_bar_shown, target, 1.0 - exp(-8.0 * delta))
 	_jump_bar.value = _bar_shown
-	_prompt.visible = not _panel.visible and lander != null and lander.is_near(player.global_position)
+	_prompt.visible = not inventory_panel.visible and lander != null and lander.is_near(player.global_position)
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("interact"):
-		if _panel.visible:
-			_close_panel()
+		if inventory_panel.visible:
+			inventory_panel.close()
 		elif _prompt.visible:
-			_open_panel()
+			_open_lander()
 		get_viewport().set_input_as_handled()
-	elif _panel.visible and event.is_action_pressed("ui_cancel"):
-		_close_panel()
+	elif event.is_action_pressed("inventory"):
+		_toggle_bag()
+		get_viewport().set_input_as_handled()
+	elif inventory_panel.visible and event.is_action_pressed("ui_cancel"):
+		inventory_panel.close()
 		get_viewport().set_input_as_handled()
 
 
@@ -206,81 +214,18 @@ func _on_mode_changed(shoulder: bool) -> void:
 	_cam_button.text = "Camera: Over-the-shoulder" if shoulder else "Camera: Third-person"
 
 
-# ---------------------------------------------------------------- cargo panel
-func _build_panel(root: Control) -> void:
-	_panel = PanelContainer.new()
-	_panel.visible = false
-	_panel.set_anchors_preset(Control.PRESET_CENTER)
-	_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	_panel.grow_vertical = Control.GROW_DIRECTION_BOTH
-	_panel.custom_minimum_size = Vector2(460.0, 330.0)
-	root.add_child(_panel)
-
-	var pad := MarginContainer.new()
-	for side in ["left", "right", "top", "bottom"]:
-		pad.add_theme_constant_override("margin_" + side, 16)
-	_panel.add_child(pad)
-
-	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 10)
-	pad.add_child(col)
-
-	_panel_title = Label.new()
-	_panel_title.text = "Lander cargo bay"
-	_panel_title.add_theme_font_size_override("font_size", 26)
-	col.add_child(_panel_title)
-
-	var tabs := HBoxContainer.new()
-	tabs.add_theme_constant_override("separation", 6)
-	col.add_child(tabs)
-	for key in Lander.CARGO.keys():
-		var b := Button.new()
-		b.text = key
-		b.toggle_mode = true
-		b.focus_mode = Control.FOCUS_NONE
-		b.pressed.connect(_show_tab.bind(key))
-		tabs.add_child(b)
-		_tab_buttons[key] = b
-
-	_panel_list = VBoxContainer.new()
-	_panel_list.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_panel_list.add_theme_constant_override("separation", 6)
-	col.add_child(_panel_list)
-
-	var close := Button.new()
-	close.text = "Close  [E]"
-	close.focus_mode = Control.FOCUS_NONE
-	close.custom_minimum_size = Vector2(0.0, 44.0)
-	close.pressed.connect(_close_panel)
-	col.add_child(close)
-
-
-func _open_panel() -> void:
-	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	_panel.visible = true
+# ---------------------------------------------------------------- inventory screens
+func _open_lander() -> void:
+	if lander == null or player == null:
+		return
 	_prompt.visible = false
 	get_tree().paused = true
-	_show_tab(_tab)
+	inventory_panel.open_lander(lander.inventory, get_tree().get_nodes_in_group("astronauts"), player)
 
 
-func _close_panel() -> void:
-	_panel.visible = false
-	get_tree().paused = false
-
-
-func _show_tab(key: String) -> void:
-	_tab = key
-	for k in _tab_buttons:
-		(_tab_buttons[k] as Button).button_pressed = (k == key)
-	for c in _panel_list.get_children():
-		c.queue_free()
-	for item in Lander.CARGO[key]:
-		var row := HBoxContainer.new()
-		var name_l := Label.new()
-		name_l.text = item[0]
-		name_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var count_l := Label.new()
-		count_l.text = "x %d" % item[1]
-		row.add_child(name_l)
-		row.add_child(count_l)
-		_panel_list.add_child(row)
+func _toggle_bag() -> void:
+	if inventory_panel.visible:
+		inventory_panel.close()
+	elif player != null:
+		get_tree().paused = true
+		inventory_panel.open_personal(player)

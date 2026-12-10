@@ -8,14 +8,15 @@ extends Node3D
 
 const INTERACT_RADIUS := 7.0         # metres from the middle of the lander, along the ground
 
-## Cargo shown in the bay panel. The numbers are placeholders for the future inventory system:
-## replace this with real data and the panel will show it as is.
-const CARGO := {
-	"Storage": [["Equipment crates", 6], ["Spare suit parts", 3], ["Sample containers", 12], ["Batteries", 8]],
-	"Food": [["Ration packs", 40], ["Freeze-dried meals", 24], ["Seed trays (empty)", 6]],
-	"Materials": [["Aluminium struts", 30], ["Solar panels", 4], ["Fasteners (boxes)", 15], ["Sealant tubes", 9]],
-	"Life support": [["Oxygen canisters", 10], ["Water tanks", 4], ["Filter cartridges", 7]],
+## What the ship carries (8x8, shared by the crew). Starter supplies; saved with the game.
+const STARTER := {
+	"equipment_crate": 6, "suit_parts": 3, "sample_container": 12, "battery": 8,
+	"ration_pack": 40, "freeze_dried_meal": 24, "seed_tray": 6,
+	"aluminium_strut": 30, "solar_panel": 4, "fastener_box": 15, "sealant_tube": 9,
+	"oxygen_canister": 10, "water_tank": 4, "filter_cartridge": 7,
 }
+
+var inventory := Inventory.new(8, 8)
 
 var _beacon: MeshInstance3D
 var _beacon_mat: StandardMaterial3D
@@ -23,7 +24,25 @@ var _t := 0.0
 
 
 func _ready() -> void:
+	add_to_group("saveable")
+	for id in STARTER:
+		inventory.add(id, STARTER[id])
+	inventory.sort_items()
 	_build()
+
+
+# ---------------------------------------------------------------- saving (see save_game.gd)
+func save_key() -> String:
+	return "lander"
+
+
+func save_data() -> Dictionary:
+	return {"inventory": inventory.to_array()}
+
+
+func load_data(d: Dictionary) -> void:
+	if d.has("inventory"):
+		inventory.from_array(d["inventory"])
 
 
 ## Stand the lander on the ground at `dir` (direction from the moon centre), hatch toward `face_toward`.

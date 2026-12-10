@@ -12,7 +12,7 @@ Small 3D lunar platformer prototype: astronauts on the moon, with farming and hy
 - V or the top-left button: over-the-shoulder / third-person
 - Right mouse held (or left-drag on empty space): look around. Esc releases the mouse.
 - Tab or the SWITCH button: the next crew member takes the lead (the camera glides over).
-- Q (hold) or the skill button: use the lead's tool. E: open the lander cargo bay when close to it.
+- Q (hold) or the skill button: use the lead's tool. E: open the lander cargo bay when close to it. I: open your own bag anywhere.
 - On-screen SWITCH / skill / JUMP / DUCK buttons on the right feed the same input actions.
 - F: call the others (they skip their reaction delay and run to the lead).
 - Esc: pause menu (Resume, Save, Load, Settings, Quit). F5 quick save, F9 quick load.
@@ -41,10 +41,14 @@ To change what a character does, override the hooks in its role (`skill_pressed`
 `skill_released`, `on_tool_hit`, `can()`; see `roles/role.gd`). To add a character: write a `Role`
 subclass and add one line to `_spawn_crew()` in `main.gd`.
 
-## Lander
-`lander.gd`: a lunar module with cargo crates, a few metres from the spawn point. Within 7 m the HUD
-offers `[E]` to open the cargo bay (Storage / Food / Materials / Life support). The items are
-placeholders in `Lander.CARGO`.
+## Lander and inventory
+`lander.gd`: a lunar module a few metres from the spawn point. Within 7 m the HUD offers `[E]` to open the
+cargo bay: the ship's 8x8 storage on the left, each crew member's 2x2 bag on the right (`inventory_panel.gd`).
+- Drag a stack onto another slot (empty: moves, same item: merges, other item: swaps). Or click, then click.
+- Shift+click sends a stack ship <-> the leader's bag. Right-click splits a stack. "Sort" tidies the ship.
+- `I` (or the BAG button) opens only the leader's own bag, anywhere on the moon.
+- `items.gd` is the item list (name, category, stack size, colour). **Never rename an item id**, old saves use it.
+- `inventory.gd` is the grid logic, with no UI. Lander and bags are saved with the game.
 
 ## Saving (for contributors)
 Saves are JSON files in `user://saves/` (slot 0 = quick save, 1 to 3 = manual). Anything with state
@@ -66,7 +70,8 @@ broken save.
 - `roles/` `role.gd` (base + helpers), `explorer.gd`, `engineer.gd`, `scientist.gd`
 - `astronaut_model.gd` procedural minifigure astronaut, its poses, tool holding and swing
 - `camera_rig.gd` two camera perspectives with collision; keeps a heading along the moon surface
-- `hud.gd` right-side buttons, crew card, lander prompt and cargo panel
+- `hud.gd` right-side buttons, crew card, lander prompt
+- `items.gd`, `inventory.gd`, `inventory_panel.gd` items, grid logic and the drag-and-drop screen
 - `lander.gd` the lunar module
 - `settings.gd` audio buses and volume settings
 - `save_game.gd` save slots (JSON), the `saveable` convention

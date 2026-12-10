@@ -77,6 +77,7 @@ func _register_inputs() -> void:
 	_add_key_action("skill", [KEY_Q])                # the lead's skill / tool
 	_add_key_action("switch_character", [KEY_TAB])   # next crew member takes the lead
 	_add_key_action("interact", [KEY_E])             # open the lander cargo bay when close
+	_add_key_action("inventory", [KEY_I])            # your own 2x2 bag, anywhere
 	_add_key_action("quick_save", [KEY_F5])
 	_add_key_action("quick_load", [KEY_F9])
 
@@ -196,9 +197,9 @@ func _build_moon() -> void:
 ## To add a character: write a Role subclass and add a line here.
 func _spawn_crew() -> void:
 	var members: Array[Dictionary] = [
-		{"role": ExplorerRole.new(), "pos": SPAWN},
-		{"role": EngineerRole.new(), "pos": (SPAWN + Vector3(-2.5, 0.0, 2.5)).normalized() * (MOON_RADIUS + 0.5)},
-		{"role": ScientistRole.new(), "pos": (SPAWN + Vector3(2.5, 0.0, 4.0)).normalized() * (MOON_RADIUS + 0.5)},
+		{"role": ExplorerRole.new(), "pos": SPAWN, "kit": {"ration_pack": 2, "oxygen_canister": 1}},
+		{"role": EngineerRole.new(), "pos": (SPAWN + Vector3(-2.5, 0.0, 2.5)).normalized() * (MOON_RADIUS + 0.5), "kit": {"aluminium_strut": 4}},
+		{"role": ScientistRole.new(), "pos": (SPAWN + Vector3(2.5, 0.0, 4.0)).normalized() * (MOON_RADIUS + 0.5), "kit": {"sample_container": 2}},
 	]
 	for m in members:
 		var a := Astronaut.new()
@@ -206,6 +207,8 @@ func _spawn_crew() -> void:
 		a.name = (m["role"] as Role).title
 		a.position = m["pos"]
 		a.moon_center = Vector3.ZERO
+		for id in m["kit"]:
+			a.inventory.add(id, m["kit"][id])
 		add_child(a)
 		a.model.footstep.connect(_on_footstep.bind(a.model))
 		crew.append(a)

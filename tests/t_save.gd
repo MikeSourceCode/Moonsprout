@@ -43,6 +43,11 @@ func _run() -> void:
 		a.teleport_to(spots[a.role.id], Vector3(1, 0, 0))
 	main.playtime = 123.0
 	await _f(10)
+	main.lander.inventory.remove("ration_pack", 7)         # 40 -> 33
+	main.lander.inventory.add("battery", 3)                # 8 -> 11
+	g.inventory.add("sealant_tube", 5)
+	var bag_before: Dictionary = g.inventory.totals()
+	var lander_before: Dictionary = main.lander.inventory.totals()
 	var lead_before: StringName = main.player.role.id
 	var order_before: Array = main.crew.map(func(a): return a.role.id)
 	var saved_pos := {}
@@ -80,6 +85,8 @@ func _run() -> void:
 	_check("camera follows the lead", main.cam_rig.target == main.player)
 	_check("play time restored (about 123 s)", main.playtime >= 123.0 and main.playtime < 130.0, "%.1f" % main.playtime)
 	_check("game not left paused", not paused)
+	_check("ship inventory restored", main.lander.inventory.totals() == lander_before and main.lander.inventory.count_of("ration_pack") == 33, str(main.lander.inventory.count_of("ration_pack")))
+	_check("character bag restored", _by_role(main, &"engineer").inventory.totals() == bag_before and bag_before.get("sealant_tube", 0) == 5)
 	_check("old followers' histories do not pull them across the moon", main.crew.filter(func(a): return not a.is_lead).all(func(a): return a.global_position.distance_to(saved_pos[a.role.id]) < 6.0))
 	# --- exact restore: apply a save and compare BEFORE any physics step runs
 	var snap := {}

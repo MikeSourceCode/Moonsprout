@@ -66,11 +66,16 @@ func _run() -> void:
 	var ev := InputEventAction.new(); ev.action = "interact"; ev.pressed = true
 	main.hud._unhandled_input(ev)
 	await _f(2)
-	_check("cargo panel opens and pauses", main.hud._panel.visible and paused)
-	main.hud._show_tab("Food")
-	_check("food tab lists items", main.hud._panel_list.get_child_count() > 0)
+	var ip: InventoryPanel = main.hud.inventory_panel
+	_check("cargo panel opens and pauses", ip.visible and paused)
+	_check("ship grid is 8x8 and holds the starter cargo", ip._slots.size() == 64 + 12 and main.lander.inventory.count_of("ration_pack") == 40)
 	main.hud._unhandled_input(ev)
 	await process_frame
-	_check("cargo panel closes and unpauses", not main.hud._panel.visible and not paused)
+	_check("cargo panel closes and unpauses", not ip.visible and not paused)
+	var iv := InputEventAction.new(); iv.action = "inventory"; iv.pressed = true
+	main.hud._unhandled_input(iv)
+	_check("I opens the personal bag (2x2) and pauses", ip.visible and ip._slots.size() == 4 and paused)
+	main.hud._unhandled_input(iv)
+	_check("I again closes it", not ip.visible and not paused)
 	print("RESULT %d failures" % fails)
 	quit()

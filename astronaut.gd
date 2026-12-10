@@ -46,6 +46,7 @@ const SLOTS := [
 ]
 
 var role: Role
+var inventory := Inventory.new(2, 2)   # what this character carries
 var is_lead := false
 var camera_rig: CameraRig
 var leader: Astronaut                 # who this one follows (null while leading)
@@ -405,10 +406,12 @@ func save_key() -> String:
 
 
 func save_data() -> Dictionary:
-	return {"pos": SaveGame.v3(global_position), "heading": SaveGame.v3(heading)}
+	return {"pos": SaveGame.v3(global_position), "heading": SaveGame.v3(heading), "inventory": inventory.to_array()}
 
 
 func load_data(d: Dictionary) -> void:
+	if d.has("inventory"):
+		inventory.from_array(d["inventory"])
 	var pos := SaveGame.to_v3(d.get("pos"))
 	if pos.length() < 1.0:
 		return                                   # no usable position: keep where we are
