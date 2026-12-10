@@ -10,7 +10,8 @@ extends RefCounted
 ## Buses: "Master" (always exists), "Music" and "SFX" (created here on first use, both send to
 ## Master). Put music players on &"Music" and sound effects on &"SFX".
 
-const PATH := "user://settings.cfg"
+## Where the settings file lives. A static var, not a const, so tests can point it somewhere harmless.
+static var path := "user://settings.cfg"
 const MUSIC_BUS := &"Music"
 const SFX_BUS := &"SFX"
 
@@ -36,7 +37,7 @@ static func load_settings() -> void:
 		return
 	_loaded = true
 	var cfg := ConfigFile.new()
-	if cfg.load(PATH) == OK:
+	if cfg.load(path) == OK:
 		master_volume = clampf(float(cfg.get_value("audio", "master_volume", 1.0)), 0.0, 1.0)
 		music_enabled = bool(cfg.get_value("audio", "music_enabled", true))
 		music_volume = clampf(float(cfg.get_value("audio", "music_volume", 1.0)), 0.0, 1.0)
@@ -48,7 +49,7 @@ static func save_settings() -> void:
 	cfg.set_value("audio", "master_volume", master_volume)
 	cfg.set_value("audio", "music_enabled", music_enabled)
 	cfg.set_value("audio", "music_volume", music_volume)
-	cfg.save(PATH)
+	cfg.save(path)
 
 
 static func set_master_volume(value: float) -> void:

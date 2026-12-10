@@ -78,6 +78,24 @@ func get_heading() -> Vector3:
 	return _heading
 
 
+func get_pitch() -> float:
+	return _pitch
+
+
+## Put the camera exactly behind the target, looking along `look` with `pitch` (used when loading
+## a save: no glide across the moon).
+func restore(look: Vector3, pitch: float) -> void:
+	if target == null:
+		return
+	_up = _surface_up()
+	_heading = SphereWalker.tangent(look, _up)
+	if _heading == Vector3.ZERO:
+		_heading = SphereWalker.any_tangent(_up)
+	_pitch = clampf(pitch, PITCH_MIN, PITCH_MAX)
+	_glide = 0.0
+	_apply_pivots(target.global_position + _up * FOLLOW_HEIGHT, _up)
+
+
 ## Follow somebody else; the camera glides over to them instead of cutting.
 func set_target(new_target: SphereWalker) -> void:
 	if target != null:

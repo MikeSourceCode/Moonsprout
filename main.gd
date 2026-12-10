@@ -36,9 +36,13 @@ var footprints: Footprints
 var _moon_mesh: MeshInstance3D
 var _sun: DirectionalLight3D
 var _shadow_wall: StaticBody3D
+var pause_menu: PauseMenu
+var playtime := 0.0                  # seconds actually played (the clock stops while paused)
+var _pending_camera := {}
 
 
 func _ready() -> void:
+	add_to_group("saveable")
 	_register_inputs()
 	_build_environment()
 	_build_stars()
@@ -52,6 +56,11 @@ func _ready() -> void:
 	_spawn_hud()
 	GameSettings.load_settings()
 	_play_background_music()
+	_spawn_pause_menu()
+	# Coming from a Load: put the saved state on the freshly built world.
+	var loaded := SaveGame.apply_pending(get_tree())
+	if loaded != "":
+		hud.show_toast("Loaded: " + loaded)
 
 
 # ---------------------------------------------------------------- input
@@ -68,6 +77,8 @@ func _register_inputs() -> void:
 	_add_key_action("skill", [KEY_Q])                # the lead's skill / tool
 	_add_key_action("switch_character", [KEY_TAB])   # next crew member takes the lead
 	_add_key_action("interact", [KEY_E])             # open the lander cargo bay when close
+	_add_key_action("quick_save", [KEY_F5])
+	_add_key_action("quick_load", [KEY_F9])
 
 
 func _add_key_action(action: StringName, keys: Array) -> void:
@@ -256,6 +267,77 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_tree().call_group("astronauts", "call_now")
 	elif event.is_action_pressed("switch_character"):
 		_cycle_lead()
+	elif event.is_action_pressed("quick_save"):
+		save_to_slot(SaveGame.QUICK_SLOT)
+	elif event.is_action_pressed("quick_load"):
+		load_from_slot(SaveGame.QUICK_SLOT)
+
+
+# ---------------------------------------------------------------- pause menu, saving
+func _process(delta: float) -> void:
+	playtime += delta
+
+
+func _spawn_pause_menu() -> void:
+	pause_menu = PauseMenu.new()
+	pause_menu.main = self
+	add_child(pause_menu)
+
+
+## Save into a slot (0 = quick save, 1 to 3 = manual). Shows a message either way.
+func save_to_slot(slot: int) -> bool:
+	var ok := SaveGame.write_slot(get_tree(), slot)
+	if hud != null:
+		hud.show_toast(("Saved: " + SaveGame.slot_label(slot)) if ok else ("Save failed: " + SaveGame.last_error))
+	return ok
+
+
+## Load a slot. On success the scene reloads (so this node goes away on the next frame).
+func load_from_slot(slot: int) -> bool:
+	var ok := SaveGame.request_load(get_tree(), slot)
+	if not ok and hud != null:
+		hud.show_toast("Cannot load %s: %s" % [SaveGame.slot_label(slot), SaveGame.last_error])
+	return ok
+
+
+# The game itself is a saveable too (see save_game.gd): who leads, the play time, the camera.
+func save_key() -> String:
+	return "game"
+
+
+func save_data() -> Dictionary:
+	var order: Array = []
+	for a in crew:
+		order.append(String(a.role.id))
+	return {
+		"order": order,
+		"lead": player.role.title,
+		"playtime": playtime,
+		"camera": {"heading": SaveGame.v3(cam_rig.get_heading()), "pitch": cam_rig.get_pitch()},
+	}
+
+
+func load_data(d: Dictionary) -> void:
+	playtime = float(d.get("playtime", 0.0))
+	var order: Variant = d.get("order", [])
+	if order is Array and (order as Array).size() == crew.size():
+		var sorted: Array[Astronaut] = []
+		for id in order:
+			for a in crew:
+				if String(a.role.id) == str(id) and not sorted.has(a):
+					sorted.append(a)
+		if sorted.size() == crew.size():
+			crew = sorted
+	var cam: Variant = d.get("camera", {})
+	_pending_camera = cam if cam is Dictionary else {}
+
+
+## Runs after every saveable has loaded: the new lead and the followers' histories start fresh.
+func after_load() -> void:
+	_assign_roles_in_order()
+	if cam_rig != null and not _pending_camera.is_empty():
+		cam_rig.restore(SaveGame.to_v3(_pending_camera.get("heading"), cam_rig.get_heading()), float(_pending_camera.get("pitch", -0.3)))
+	_pending_camera = {}
 
 
 # ---------------------------------------------------------------- earth

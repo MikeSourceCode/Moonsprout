@@ -20,6 +20,8 @@ var _panel_title: Label
 var _panel_list: VBoxContainer
 var _tab_buttons: Dictionary = {}
 var _tab := "Storage"
+var _toast: Label
+var _toast_tween: Tween
 
 
 func _ready() -> void:
@@ -106,7 +108,7 @@ func _ready() -> void:
 
 	# Controls label, bottom left.
 	var label := Label.new()
-	label.text = "WASD move | Space jump | C duck | Q skill | Tab switch | E lander | V camera | F call | RMB look"
+	label.text = "WASD move | Space jump | C duck | Q skill | Tab switch | E lander | V camera | F call | RMB look\nEsc menu | F5 quick save | F9 quick load"
 	label.anchor_left = 0.0
 	label.anchor_right = 0.0
 	label.anchor_top = 1.0
@@ -117,9 +119,44 @@ func _ready() -> void:
 	label.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	root.add_child(label)
 
+	# Short message (saved, loaded, errors), fades out by itself.
+	_toast = Label.new()
+	_toast.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	_toast.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_toast.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_toast.offset_top = -160.0
+	_toast.offset_bottom = -160.0
+	_toast.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_toast.add_theme_font_size_override("font_size", 24)
+	_toast.add_theme_constant_override("outline_size", 8)
+	_toast.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 0.9))
+	_toast.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_toast.modulate.a = 0.0
+	var toast_layer := CanvasLayer.new()          # above the pause menu (layer 20), so it is never dimmed
+	toast_layer.layer = 30
+	add_child(toast_layer)
+	toast_layer.add_child(_toast)
+
 	_build_panel(root)
 	if player != null:
 		set_lead(player)
+
+
+## True while the cargo panel is open (it owns the Esc key then).
+func is_open() -> bool:
+	return _panel != null and _panel.visible
+
+
+func show_toast(text: String) -> void:
+	if _toast == null:
+		return
+	_toast.text = text
+	_toast.modulate.a = 1.0
+	if _toast_tween != null:
+		_toast_tween.kill()
+	_toast_tween = create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)   # also fades while the world is paused
+	_toast_tween.tween_interval(1.6)
+	_toast_tween.tween_property(_toast, "modulate:a", 0.0, 0.6)
 
 
 ## Tell the HUD who leads now: updates the crew card and the skill button label.

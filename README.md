@@ -15,6 +15,8 @@ Small 3D lunar platformer prototype: astronauts on the moon, with farming and hy
 - Q (hold) or the skill button: use the lead's tool. E: open the lander cargo bay when close to it.
 - On-screen SWITCH / skill / JUMP / DUCK buttons on the right feed the same input actions.
 - F: call the others (they skip their reaction delay and run to the lead).
+- Esc: pause menu (Resume, Save, Load, Settings, Quit). F5 quick save, F9 quick load.
+- Settings: master volume, music on/off, music volume. Kept in `user://settings.cfg`.
 - The bar under the camera button shows how long the jump boost is still active.
 
 ## Layout
@@ -44,6 +46,19 @@ subclass and add one line to `_spawn_crew()` in `main.gd`.
 offers `[E]` to open the cargo bay (Storage / Food / Materials / Life support). The items are
 placeholders in `Lander.CARGO`.
 
+## Saving (for contributors)
+Saves are JSON files in `user://saves/` (slot 0 = quick save, 1 to 3 = manual). Anything with state
+that should survive a save joins the group `saveable` and implements `save_key()`, `save_data()` and
+`load_data(d)` (optionally `after_load()`). The full recipe is in the header of `save_game.gd`;
+`astronaut.gd` and `main.gd` are working examples. Loading reloads the scene and applies the data
+once it is ready. Add new fields freely (read them with `d.get("x", default)`), and bump
+`SaveGame.VERSION` only when the meaning of an existing field changes.
+
+## Tests
+`GODOT=/path/to/godot tests/run_tests.sh` runs the headless tests (see `tests/README.md`). Please run
+it before pushing: it takes about two minutes and catches things like falling off the moon or a
+broken save.
+
 ## Files
 - `main.gd` world, craters, stars, light, spawns everything, rotates the lead
 - `astronaut.gd` the crew member: lead movement, hold-to-jump, duck, follower behaviour, skill input
@@ -53,6 +68,10 @@ placeholders in `Lander.CARGO`.
 - `camera_rig.gd` two camera perspectives with collision; keeps a heading along the moon surface
 - `hud.gd` right-side buttons, crew card, lander prompt and cargo panel
 - `lander.gd` the lunar module
+- `settings.gd` audio buses and volume settings
+- `save_game.gd` save slots (JSON), the `saveable` convention
+- `pause_menu.gd` Esc menu: save, load, settings
+- `tests/` headless tests and `run_tests.sh`
 - `footprints.gd` boot prints (pooled, they fade out)
 
 ## Round-moon notes

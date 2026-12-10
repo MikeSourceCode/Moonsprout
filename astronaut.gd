@@ -80,6 +80,7 @@ var _edge_blocked := false
 
 func _ready() -> void:
 	add_to_group("astronauts")
+	add_to_group("saveable")
 	collision_layer = 1 << 1
 	collision_mask = 1 | (1 << 3)      # world + the shadow wall
 	floor_snap_length = 0.2
@@ -396,3 +397,38 @@ func _release_skill() -> void:
 	if _skill_down:
 		_skill_down = false
 		role.skill_released(self)
+
+
+# ---------------------------------------------------------------- saving (see save_game.gd)
+func save_key() -> String:
+	return "crew/" + String(role.id)
+
+
+func save_data() -> Dictionary:
+	return {"pos": SaveGame.v3(global_position), "heading": SaveGame.v3(heading)}
+
+
+func load_data(d: Dictionary) -> void:
+	var pos := SaveGame.to_v3(d.get("pos"))
+	if pos.length() < 1.0:
+		return                                   # no usable position: keep where we are
+	teleport_to(pos, SaveGame.to_v3(d.get("heading")))
+
+
+## Jump to a place on the moon without any interpolation smear, standing still.
+func teleport_to(pos: Vector3, new_heading: Vector3) -> void:
+	global_position = pos
+	velocity = Vector3.ZERO
+	var up := get_up()
+	_align_to_surface(up)
+	heading = tangent(new_heading, up)
+	if heading == Vector3.ZERO:
+		heading = any_tangent(up)
+	_prev_xf = global_transform
+	_curr_xf = global_transform
+	_prev_heading = heading
+	_curr_heading = heading
+	_jumping = false
+	_buffer = 0.0
+	_coyote = 0.0
+	pose_speed = 0.0
