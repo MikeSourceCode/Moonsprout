@@ -36,6 +36,10 @@ var _hit_fired := false
 var _holding := 0.0           # 0..1 how far the right arm is raised for a held tool (blowtorch)
 var _holding_goal := false
 
+var trick: StringName = &""    # "", "tuck", "dive", "pound": set by the walker every frame
+var _tuck_w := 0.0
+var _dive_w := 0.0
+var _pound_w := 0.0
 var _phase := 0.0
 var _swing := 0.0
 var _air := 0.0
@@ -138,7 +142,31 @@ func set_pose(speed_ratio: float, airborne: bool, duck_amount: float, delta: flo
 	arm_r.rotation.x = lerpf(sin(_phase) * arm_amp, 2.4, _air) + 0.5 * _duck
 	arm_l.rotation.z = -0.5 * _air
 	arm_r.rotation.z = 0.5 * _air
+	_apply_tricks(delta)
 	_apply_tool_arm(delta)
+
+
+## Jump-trick poses, blended in and out smoothly on top of the normal pose.
+func _apply_tricks(delta: float) -> void:
+	var k := 1.0 - exp(-18.0 * delta)
+	_tuck_w = lerpf(_tuck_w, 1.0 if trick == &"tuck" else 0.0, k)
+	_dive_w = lerpf(_dive_w, 1.0 if trick == &"dive" else 0.0, k)
+	_pound_w = lerpf(_pound_w, 1.0 if trick == &"pound" else 0.0, k)
+	if _tuck_w + _dive_w + _pound_w < 0.01:
+		return
+	# lean forward (negative = forward, see DUCK_LEAN) and move the arms
+	upper.rotation.x = lerpf(upper.rotation.x, -0.55, _tuck_w)
+	upper.rotation.x = lerpf(upper.rotation.x, -1.25, _dive_w)
+	upper.rotation.x = lerpf(upper.rotation.x, -0.35, _pound_w)
+	var arms_x := arm_l.rotation.x
+	arms_x = lerpf(arms_x, 0.9, _tuck_w)          # hugging in
+	arms_x = lerpf(arms_x, 2.9, _dive_w)          # superman reach
+	arms_x = lerpf(arms_x, 3.1, _pound_w)         # fists overhead
+	arm_l.rotation.x = arms_x
+	arm_r.rotation.x = lerpf(arm_r.rotation.x, arms_x, maxf(_tuck_w, maxf(_dive_w, _pound_w)))
+	var z := maxf(_dive_w, _pound_w)
+	arm_l.rotation.z = lerpf(arm_l.rotation.z, 0.0, z)
+	arm_r.rotation.z = lerpf(arm_r.rotation.z, 0.0, z)
 
 
 ## Put a tool in the right hand. The tool is built along +Y; it is turned to point forward, like a

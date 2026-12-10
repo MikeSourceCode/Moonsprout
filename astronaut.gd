@@ -21,6 +21,22 @@ const JUMP_HOLD_MAX := 0.5
 const COYOTE_TIME := 0.1
 const JUMP_BUFFER := 0.1
 
+# Jump tricks (lead only). All of them work along the surface normal, so they behave the same
+# anywhere on the round moon. Tweak the feel here.
+const AIR_JUMPS := 1                 # extra jumps in mid-air (the "double hop")
+const DOUBLE_HOP_SPEED := 3.4        # up-speed of the mid-air hop (a normal jump starts at JUMP_START)
+const CHAIN_WINDOW := 0.25           # jump again within this long after landing = chain hop
+const CHAIN_BONUS := 0.15            # +15% jump speed per chained hop
+const CHAIN_MAX := 3
+const LONG_JUMP_UP := 2.2            # duck + jump while moving: low, fast, far
+const LONG_JUMP_SPEED := 9.0
+const LONG_JUMP_MIN_SPEED := 1.5     # needs a run-up
+const POUND_HANG := 0.15             # pause at the top before slamming down
+const POUND_SPEED := 20.0
+const POUND_RECOVER := 0.3           # can't move for this long after the slam
+const POUND_RADIUS := 4.0            # shockwave reach (hit by drones, phase 4)
+const TUCK_TIME := 0.45              # how long the double-hop pose shows
+
 const STAND_HEIGHT := 1.8
 const DUCK_HEIGHT := 1.0
 const CAPSULE_RADIUS := 0.35
@@ -44,6 +60,9 @@ const SLOTS := [
 	{"delay": 0.6, "stop": 2.2, "lat": -1.0},
 	{"delay": 1.1, "stop": 3.6, "lat": 1.0},
 ]
+
+## Emitted when a ground pound lands: where, and how far the shockwave reaches.
+signal ground_pounded(point: Vector3, radius: float)
 
 var role: Role
 var inventory := Inventory.new(2, 2)   # what this character carries
@@ -69,6 +88,15 @@ var _jump_prev := false
 var _jumping := false
 var _hold_time := 0.0
 var _was_on_floor := false
+var _air_jumps_left := AIR_JUMPS
+var _since_land := 99.0              # seconds since the last landing (chain hop window)
+var _chain := 0
+var _long_jump := false
+var _pounding := false
+var _pound_wait := 0.0
+var _pound_recover := 0.0
+var _tuck_timer := 0.0
+var _duck_prev := false
 var _skill_down := false
 
 var _times: Array[float] = []
@@ -178,7 +206,18 @@ func _lead_step(delta: float, up: Vector3) -> void:
 	var vert := velocity.dot(up)
 	var horiz := velocity - up * vert
 	var rate := ACCEL if dir.length() > 0.05 else DECEL
-	horiz = horiz.move_toward(dir * speed, rate * delta)
+	var locked := _pounding or _pound_recover > 0.0       # slamming: no steering
+	if locked:
+		dir = Vector3.ZERO
+		rate = DECEL * 2.0
+	_since_land += delta
+	_tuck_timer = maxf(_tuck_timer - delta, 0.0)
+	_pound_recover = maxf(_pound_recover - delta, 0.0)
+	var duck_down := Input.is_action_pressed("duck")
+	var duck_edge := duck_down and not _duck_prev
+	_duck_prev = duck_down
+	if not (_long_jump and not is_on_floor()):            # a long jump keeps its speed in the air
+		horiz = horiz.move_toward(dir * speed, rate * delta)
 	velocity = horiz + up * vert
 
 	# --- vertical: gravity toward the moon, coyote time, jump buffer, hold-to-jump-higher ---
@@ -195,13 +234,53 @@ func _lead_step(delta: float, up: Vector3) -> void:
 	# is_on_floor() steady on a curved surface (move_and_slide cancels the part that goes into it).
 	velocity -= up * GRAVITY * delta
 
-	if _buffer > 0.0 and _coyote > 0.0:
-		velocity += up * (JUMP_START - velocity.dot(up))      # set the up-speed to JUMP_START
-		_jumping = true
+	if on_floor:
+		_air_jumps_left = AIR_JUMPS
+	if locked:
+		_buffer = 0.0
+	if _pounding:
+		# Hang for a moment, then slam straight down.
+		if _pound_wait > 0.0:
+			_pound_wait -= delta
+			velocity = Vector3.ZERO
+		else:
+			velocity = -up * POUND_SPEED
+	elif duck_edge and not on_floor and _coyote <= 0.0 and _pound_recover <= 0.0:
+		_pounding = true
+		_pound_wait = POUND_HANG
+		_jumping = false
+		_long_jump = false
+		velocity = Vector3.ZERO
+	elif _buffer > 0.0 and _coyote > 0.0 and not locked:
+		var start := JUMP_START
+		var strength := 1.0
+		var flat_speed := horiz.length()
+		if duck_down and flat_speed > LONG_JUMP_MIN_SPEED:
+			# Long jump: low and fast.
+			_chain = 0
+			_long_jump = true
+			start = LONG_JUMP_UP
+			velocity = horiz.normalized() * LONG_JUMP_SPEED
+			strength = 0.8
+		else:
+			# Chain hop: jumping again right after landing adds a bit more each time.
+			_chain = mini(_chain + 1, CHAIN_MAX) if _since_land <= CHAIN_WINDOW else 0
+			start = JUMP_START * (1.0 + CHAIN_BONUS * _chain)
+			strength = 1.0 + 0.15 * _chain
+		velocity += up * (start - velocity.dot(up))       # set the up-speed
+		_jumping = not _long_jump
 		_hold_time = 0.0
 		_buffer = 0.0
 		_coyote = 0.0
-		_puff()
+		_puff(strength)
+	elif _buffer > 0.0 and not on_floor and _coyote <= 0.0 and _air_jumps_left > 0 and not locked:
+		# Double hop: one more jump in mid-air.
+		_air_jumps_left -= 1
+		velocity += up * (DOUBLE_HOP_SPEED - velocity.dot(up))
+		_jumping = false
+		_buffer = 0.0
+		_tuck_timer = TUCK_TIME
+		_puff(0.5)
 	elif _jumping:
 		if jump_down and velocity.dot(up) > 0.0 and _hold_time < JUMP_HOLD_MAX:
 			velocity += up * JUMP_HOLD_ACCEL * delta
@@ -212,8 +291,17 @@ func _lead_step(delta: float, up: Vector3) -> void:
 	var pre_vy := velocity.dot(up)        # speed INTO the ground, before move_and_slide() cancels it
 	move_and_slide()
 
-	if is_on_floor() and not _was_on_floor and pre_vy < -LAND_DUST_SPEED:
-		_puff(clampf(-pre_vy / 6.0, 0.35, 1.0))     # landing: dust, bigger for harder landings
+	if is_on_floor() and not _was_on_floor:
+		_since_land = 0.0
+		_long_jump = false
+		if _pounding:
+			_pounding = false
+			_pound_recover = POUND_RECOVER
+			_puff(1.0)
+			ground_pounded.emit(global_position, POUND_RADIUS)
+			get_tree().call_group("shockwave_listeners", "on_shockwave", global_position, POUND_RADIUS)
+		elif pre_vy < -LAND_DUST_SPEED:
+			_puff(clampf(-pre_vy / 6.0, 0.35, 1.0))     # landing: dust, bigger for harder landings
 	_was_on_floor = is_on_floor()
 	jump_hold_ratio = (_hold_time / JUMP_HOLD_MAX) if _jumping else 0.0
 
@@ -230,6 +318,14 @@ func _lead_step(delta: float, up: Vector3) -> void:
 	pose_speed = flat.length() / WALK_SPEED
 	pose_air = not is_on_floor()
 	pose_duck = duck_amount
+	if _pounding:
+		pose_trick = &"pound"
+	elif _long_jump and not is_on_floor():
+		pose_trick = &"dive"
+	elif _tuck_timer > 0.0 and not is_on_floor():
+		pose_trick = &"tuck"
+	else:
+		pose_trick = &""
 
 	# --- fall-off respawn ---
 	if (global_position - moon_center).length() > moon_center.distance_to(spawn_point) + FALL_LIMIT:

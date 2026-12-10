@@ -20,6 +20,7 @@ var heading := Vector3.ZERO        # unit vector along the ground that the model
 var pose_speed := 0.0              # 1 = walk speed, 1.8 = full run
 var pose_air := false
 var pose_duck := 0.0
+var pose_trick: StringName = &""       # "", "tuck" (double hop), "dive" (long jump), "pound"
 
 var _prev_xf := Transform3D.IDENTITY
 var _curr_xf := Transform3D.IDENTITY
@@ -194,4 +195,5 @@ func _place_model(xf: Transform3D, face: Vector3, delta: float) -> void:
 	var right := fwd.cross(up).normalized()
 	# The model faces -Z, so its +Z axis is "behind".
 	model.global_transform = Transform3D(Basis(right, up, -fwd), xf.origin)
+	model.trick = pose_trick
 	model.set_pose(pose_speed, pose_air, pose_duck, delta)

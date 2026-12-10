@@ -9,6 +9,12 @@ Small 3D lunar platformer prototype: astronauts on the moon, with farming and hy
 
 ## Controls
 - WASD move (relative to the camera), Space jump (hold = higher), C / Ctrl duck
+- Jump tricks (tuning constants at the top of `astronaut.gd`):
+  - **Double hop**: press Space again in mid-air (one extra jump per airtime).
+  - **Chain hop**: land and jump again within 0.25 s; each hop is 15% higher, up to 3 in a row.
+  - **Long jump**: run, hold duck (C) and press Space. Low, fast and far.
+  - **Ground pound**: press duck (C) in mid-air. Hang, slam, dust ring and a shockwave
+    (`Astronaut.ground_pounded` signal, plus `on_shockwave` on group `shockwave_listeners`).
 - V or the top-left button: over-the-shoulder / third-person
 - Right mouse held (or left-drag on empty space): look around. Esc releases the mouse.
 - Tab or the SWITCH button: the next crew member takes the lead (the camera glides over).
