@@ -10,7 +10,7 @@ extends RefCounted
 ## DEFAULT_STACK when left out), color (icon tile), glyph (one or two letters on the tile).
 
 const DEFAULT_STACK := 16
-const CATEGORIES := ["Storage", "Food", "Materials", "Life support"]
+const CATEGORIES := ["Storage", "Food", "Materials", "Life support", "Rare"]
 
 const DEFS := {
 	# Storage
@@ -21,16 +21,21 @@ const DEFS := {
 	# Food
 	"ration_pack": {"name": "Ration pack", "category": "Food", "color": Color(0.35, 0.7, 0.4), "glyph": "RP"},
 	"freeze_dried_meal": {"name": "Freeze-dried meal", "category": "Food", "color": Color(0.8, 0.6, 0.35), "glyph": "FM"},
+	"sprout": {"name": "Moon sprout", "category": "Food", "color": Color(0.55, 0.9, 0.35), "glyph": "MS"},
 	"seed_tray": {"name": "Seed tray (empty)", "category": "Food", "color": Color(0.5, 0.4, 0.25), "glyph": "ST"},
 	# Materials
 	"aluminium_strut": {"name": "Aluminium strut", "category": "Materials", "color": Color(0.78, 0.8, 0.84), "glyph": "AS"},
 	"solar_panel": {"name": "Solar panel", "category": "Materials", "stack": 4, "color": Color(0.25, 0.35, 0.7), "glyph": "SO"},
 	"fastener_box": {"name": "Fastener box", "category": "Materials", "color": Color(0.6, 0.6, 0.6), "glyph": "FB"},
 	"sealant_tube": {"name": "Sealant tube", "category": "Materials", "color": Color(0.9, 0.9, 0.9), "glyph": "SE"},
+	"scrap": {"name": "Drone scrap", "category": "Materials", "color": Color(0.55, 0.45, 0.4), "glyph": "DS"},
 	# Life support
 	"oxygen_canister": {"name": "Oxygen canister", "category": "Life support", "color": Color(0.55, 0.8, 0.95), "glyph": "O2"},
 	"water_tank": {"name": "Water tank", "category": "Life support", "stack": 8, "color": Color(0.3, 0.55, 0.9), "glyph": "H2"},
 	"filter_cartridge": {"name": "Filter cartridge", "category": "Life support", "color": Color(0.6, 0.5, 0.7), "glyph": "FC"},
+	# Rare finds (from drones; the lab studies them in a later phase)
+	"glow_crystal": {"name": "Glow crystal", "category": "Rare", "stack": 8, "color": Color(0.7, 0.4, 1.0), "glyph": "GC"},
+	"ancient_chip": {"name": "Ancient chip", "category": "Rare", "stack": 8, "color": Color(1.0, 0.55, 0.75), "glyph": "AC"},
 }
 
 

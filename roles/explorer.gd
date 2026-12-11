@@ -47,4 +47,5 @@ func skill_pressed(user: Astronaut) -> void:
 
 
 func on_tool_hit(user: Astronaut) -> void:
+	Combat.strike(user, 1.0)
 	spark_burst(user.get_parent(), user.model.tool_tip.global_position, user.get_up(), Color(0.9, 0.95, 1.0))

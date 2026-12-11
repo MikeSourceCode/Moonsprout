@@ -55,6 +55,8 @@ func _run() -> void:
 		main._shadow_wall.queue_free()
 		main._shadow_wall = null
 	pl = main.player
+	for d in get_nodes_in_group("drones"):          # keep this test about jumping, not fighting
+		d.remove_from_group("drones"); d.remove_from_group("hittable"); d.remove_from_group("shockwave_listeners"); d.queue_free()
 	for place in [["pole", Vector3(0, 1, 0)], ["side", Vector3(1, 0.1, 0.5)]]:
 		var tag: String = place[0]
 		var dir: Vector3 = place[1]

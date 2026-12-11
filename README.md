@@ -25,6 +25,17 @@ Small 3D lunar platformer prototype: astronauts on the moon, with farming and hy
 - Settings: master volume, music on/off, music volume. Kept in `user://settings.cfg`.
 - The bar under the camera button shows how long the jump boost is still active.
 
+## Drones, loot and health
+- `drone.gd`: **harvesters** (small, harmless, work around a site, run when you get close) and **guards**
+  (bulky, red pennant with a ring of yellow dots, patrol, chase the LEAD at 4.5 m/s from 14 m, give up at 22 m,
+  flash red for 0.6 s, then slam: one heart). Walking speed is 5 m/s, so you can outrun them.
+- Tools hurt them: axe 1, hammer 2, torch 1 per second (`combat.gd`), ground pound shockwave 2.
+- Broken drones drop scrap, sometimes a moon sprout or a rare find (`Combat.roll_loot`); loot lies on the
+  ground (`pickup.gd`) and is picked up by walking over it, if the bag has room.
+- Each crew member has 3 hearts and 1.5 s of safety after a hit. At 0 they wake up at the lander and their
+  bag spills where they fell.
+- `world_state.gd` places the starting drones and saves/loads drones and loose items.
+
 ## Layout
 - Spawn is at the south end of the big platform, heading north (-Z).
 - 1 m and 2 m steps on the left (the 2 m one needs a longer jump hold).

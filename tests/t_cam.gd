@@ -23,6 +23,8 @@ func _run() -> void:
 	if main.get("_shadow_wall") != null:
 		main._shadow_wall.queue_free()
 		main._shadow_wall = null
+	for d in get_nodes_in_group("drones"):          # this test is about steering, not fighting
+		d.remove_from_group("drones"); d.remove_from_group("hittable"); d.remove_from_group("shockwave_listeners"); d.queue_free()
 	var pl = main.player
 	var rig = main.cam_rig
 	var spots := {

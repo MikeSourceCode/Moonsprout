@@ -71,7 +71,8 @@ func skill_pressed(user: Astronaut) -> void:
 	_glow.visible = true
 
 
-func skill_held(_user: Astronaut, delta: float) -> void:
+func skill_held(user: Astronaut, delta: float) -> void:
+	Combat.strike(user, 1.0 * delta, 1.6)          # the torch burns 1 HP per second
 	_t += delta
 	var flicker := 1.0 + 0.18 * sin(_t * 47.0) + 0.1 * sin(_t * 23.0)
 	_flame.scale = Vector3(1.0, flicker, 1.0)

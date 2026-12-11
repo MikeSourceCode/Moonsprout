@@ -11,6 +11,7 @@ var player: Astronaut                 # the current lead (set by set_lead)
 
 var _cam_button: Button
 var _jump_bar: ProgressBar
+var _hearts: HeartBar
 var _bar_shown := 0.0
 var _skill_button: Button
 var _crew_label: Label
@@ -22,6 +23,7 @@ var _toast_tween: Tween
 
 func _ready() -> void:
 	layer = 10
+	add_to_group("hud")
 	process_mode = Node.PROCESS_MODE_ALWAYS          # the cargo panel pauses the world; the HUD must keep working
 	var root := Control.new()
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -81,6 +83,12 @@ func _ready() -> void:
 	_jump_bar.position = Vector2(16.0, 72.0)
 	_jump_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(_jump_bar)
+
+	# Hearts of the lead, under the jump bar.
+	_hearts = HeartBar.new()
+	_hearts.position = Vector2(16.0, 94.0)
+	_hearts.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(_hearts)
 
 	# Crew card, top centre: who leads and what they can do.
 	_crew_label = Label.new()
@@ -181,6 +189,7 @@ func _process(delta: float) -> void:
 	# Rises instantly, falls back smoothly so even a short tap stays readable.
 	_bar_shown = target if target > _bar_shown else lerpf(_bar_shown, target, 1.0 - exp(-8.0 * delta))
 	_jump_bar.value = _bar_shown
+	_hearts.health = player.health
 	_prompt.visible = not inventory_panel.visible and lander != null and lander.is_near(player.global_position)
 
 
@@ -229,3 +238,24 @@ func _toggle_bag() -> void:
 	elif player != null:
 		get_tree().paused = true
 		inventory_panel.open_personal(player)
+
+
+## Row of hearts. Set `health` (0..Astronaut.MAX_HEALTH).
+class HeartBar extends Control:
+	var health := Astronaut.MAX_HEALTH:
+		set(v):
+			if v != health:
+				health = v
+				queue_redraw()
+
+	func _init() -> void:
+		custom_minimum_size = Vector2(Astronaut.MAX_HEALTH * 30.0, 26.0)
+		size = custom_minimum_size
+
+	func _draw() -> void:
+		for i in Astronaut.MAX_HEALTH:
+			var c := Vector2(14.0 + i * 30.0, 12.0)
+			var col := Color(0.95, 0.2, 0.25) if i < health else Color(0.25, 0.1, 0.12)
+			draw_circle(c + Vector2(-5.0, -3.0), 6.5, col)
+			draw_circle(c + Vector2(5.0, -3.0), 6.5, col)
+			draw_colored_polygon(PackedVector2Array([c + Vector2(-11.0, -1.0), c + Vector2(11.0, -1.0), c + Vector2(0.0, 12.0)]), col)

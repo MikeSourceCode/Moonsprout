@@ -51,6 +51,7 @@ func _ready() -> void:
 	_build_shadow_wall()
 	_spawn_footprints()
 	_spawn_lander()
+	_spawn_world()
 	_spawn_crew()
 	_spawn_camera()
 	_spawn_hud()
@@ -244,6 +245,15 @@ func _spawn_lander() -> void:
 	var arc := 13.0 / MOON_RADIUS                      # about 13 m from the spawn point
 	var dir := (Vector3.UP * cos(arc) + side * sin(arc)).normalized()
 	lander.place(Vector3.ZERO, MOON_RADIUS, dir, SPAWN)
+
+
+var world: WorldState
+
+func _spawn_world() -> void:
+	world = WorldState.new()
+	world.name = "World"
+	add_child(world)
+	world.spawn_defaults(-_sun.global_transform.basis.z)
 
 
 func _spawn_camera() -> void:

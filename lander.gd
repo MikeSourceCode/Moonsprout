@@ -25,6 +25,7 @@ var _t := 0.0
 
 func _ready() -> void:
 	add_to_group("saveable")
+	add_to_group("lander")
 	for id in STARTER:
 		inventory.add(id, STARTER[id])
 	inventory.sort_items()

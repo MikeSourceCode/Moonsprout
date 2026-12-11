@@ -35,6 +35,8 @@ const POUND_HANG := 0.15             # pause at the top before slamming down
 const POUND_SPEED := 20.0
 const POUND_RECOVER := 0.3           # can't move for this long after the slam
 const POUND_RADIUS := 4.0            # shockwave reach (hit by drones, phase 4)
+const MAX_HEALTH := 3
+const INVULN_TIME := 1.5            # seconds of safety after being hurt
 const TUCK_TIME := 0.45              # how long the double-hop pose shows
 
 const STAND_HEIGHT := 1.8
@@ -65,6 +67,8 @@ const SLOTS := [
 signal ground_pounded(point: Vector3, radius: float)
 
 var role: Role
+var health := MAX_HEALTH
+var _invuln := 0.0
 var inventory := Inventory.new(2, 2)   # what this character carries
 var is_lead := false
 var camera_rig: CameraRig
@@ -182,6 +186,7 @@ func call_now() -> void:
 
 # ---------------------------------------------------------------- physics
 func _update_physics(delta: float) -> void:
+	_invuln = maxf(_invuln - delta, 0.0)
 	var up := get_up()
 	_align_to_surface(up)
 	if is_lead:
@@ -502,10 +507,11 @@ func save_key() -> String:
 
 
 func save_data() -> Dictionary:
-	return {"pos": SaveGame.v3(global_position), "heading": SaveGame.v3(heading), "inventory": inventory.to_array()}
+	return {"pos": SaveGame.v3(global_position), "heading": SaveGame.v3(heading), "inventory": inventory.to_array(), "health": health}
 
 
 func load_data(d: Dictionary) -> void:
+	health = clampi(int(d.get("health", MAX_HEALTH)), 1, MAX_HEALTH)
 	if d.has("inventory"):
 		inventory.from_array(d["inventory"])
 	var pos := SaveGame.to_v3(d.get("pos"))
@@ -531,3 +537,48 @@ func teleport_to(pos: Vector3, new_heading: Vector3) -> void:
 	_buffer = 0.0
 	_coyote = 0.0
 	pose_speed = 0.0
+
+
+# ---------------------------------------------------------------- health
+## Returns true if it hurt. Brief invulnerability afterwards. At 0 hearts: faint().
+func take_damage(amount: int, from_pos: Vector3) -> bool:
+	if _invuln > 0.0 or amount <= 0:
+		return false
+	health = maxi(health - amount, 0)
+	_invuln = INVULN_TIME
+	var up := get_up()
+	var away := tangent(global_position - from_pos, up)
+	if away == Vector3.ZERO:
+		away = any_tangent(up)
+	velocity += away * 7.0 + up * 2.5
+	Role.spark_burst(get_parent(), global_position + up, up, Color(1.0, 0.3, 0.2))
+	if health <= 0:
+		faint()
+	return true
+
+
+## Knocked out: the bag spills where it fell, and the crew member wakes up at the lander.
+func faint() -> void:
+	var up := get_up()
+	var i := 0
+	for slot in inventory.slots:
+		if not (slot as Dictionary).is_empty():
+			var side := any_tangent(up).rotated(up, float(i) * 1.3) * 1.2
+			Pickup.spawn(get_parent(), slot["id"], int(slot["count"]), global_position + side)
+			i += 1
+	inventory.clear()
+	health = MAX_HEALTH
+	_invuln = 2.0
+	var landers := get_tree().get_nodes_in_group("lander")
+	if not landers.is_empty():
+		var l: Node3D = landers[0]
+		var spot := l.global_position + l.global_transform.basis.z * 4.0
+		var lu := (spot - moon_center).normalized()
+		teleport_to(moon_center + lu * 60.2, -l.global_transform.basis.z)
+	get_tree().call_group("hud", "show_toast", "%s was knocked out and woke up at the lander" % role.title)
+
+
+func _process(delta: float) -> void:
+	super(delta)
+	if model != null:
+		model.visible = _invuln <= 0.0 or int(_invuln * 14.0) % 2 == 0      # blink while safe-after-hit
