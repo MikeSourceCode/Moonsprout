@@ -48,6 +48,12 @@ Small 3D lunar platformer prototype: astronauts on the moon, with farming and hy
 - To add a station: write `stations/<name>.gd` extending `Station`, add it to `Station.RECIPES` and `PATHS`.
 - Stations, blueprints and research points are saved by `world_state.gd`.
 
+## Character art
+`art/source/` holds the original portraits and full-body art. `art/faces/<role>.png` (head front) and
+`art/chests/<role>.png` (suit front) are crops of them, used by `astronaut_model.gd`. Each role names its
+person, skin tone and the two image paths (`roles/*.gd`). A missing image falls back to the plain
+minifigure. To swap a face, replace the PNG; to move a person to another role, edit those lines.
+
 ## Layout
 - Spawn is at the south end of the big platform, heading north (-Z).
 - 1 m and 2 m steps on the left (the 2 m one needs a longer jump hold).
@@ -62,9 +68,9 @@ follow. What a character can DO lives in its role, one file each in `roles/`:
 
 | Role | Suit | Tool | Skill today | Planned |
 |---|---|---|---|---|
-| Explorer | orange | climbing axe + rope coil | axe swing | anchor the rope, climb |
-| Engineer | blue | blowtorch (hold), hammer on the belt | torch flame | repair, build |
-| Scientist | green | retractable claw hand (claw-machine style) | claw shoots 4.5 m, grabs, reels in | lab work, planting, experiments |
+| Explorer (Yuki Tanaka) | orange | climbing axe + rope coil | axe swing | anchor the rope, climb |
+| Engineer (Lena Kowalski) | blue | blowtorch (hold), hammer on the belt | torch flame | repair, build |
+| Scientist (Rafael Ortega) | green | retractable claw hand (claw-machine style) | claw shoots 4.5 m, grabs, reels in | lab work, planting, experiments |
 
 To change what a character does, override the hooks in its role (`skill_pressed`, `skill_held`,
 `skill_released`, `on_tool_hit`, `can()`; see `roles/role.gd`). To add a character: write a `Role`

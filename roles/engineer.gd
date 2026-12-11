@@ -14,7 +14,11 @@ func _init() -> void:
 	title = "Engineer"
 	tagline = "Builder & fixer - blowtorch"
 	accent = Color(0.2, 0.45, 0.95)         # blue suit trim
-	hair = Color(0.08, 0.08, 0.08)
+	hair = Color(0.1, 0.3, 0.75)
+	person = "Lena Kowalski"
+	skin = Color(1.0, 0.86, 0.8)
+	face_path = "res://art/faces/engineer.png"
+	chest_path = "res://art/chests/engineer.png"
 	tool_name = "TORCH"
 	skills = [&"build", &"repair"]
 

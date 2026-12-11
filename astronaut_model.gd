@@ -47,7 +47,9 @@ var _air := 0.0
 var _duck := 0.0
 
 
-func build(accent: Color, hair: Color) -> void:
+## `look` (all optional): "skin" Color for the head, "face" Texture2D portrait for the front of the
+## head, "chest" Texture2D for the front of the suit. Without them you get the plain yellow minifigure.
+func build(accent: Color, hair: Color, look: Dictionary = {}) -> void:
 	var white := _mat(Color(0.93, 0.94, 0.96))
 	var gray := _mat(Color(0.62, 0.64, 0.68))
 	var light_gray := _mat(Color(0.78, 0.80, 0.83))
@@ -74,10 +76,19 @@ func build(accent: Color, hair: Color) -> void:
 	body.add_child(upper)
 
 	_box(upper, Vector3(0.64, 0.55, 0.34), Vector3(0.0, 0.345, 0.0), white)         # torso
-	_box(upper, Vector3(0.30, 0.18, 0.02), Vector3(0.0, 0.38, -0.18), accent_m)     # chest panel
+	if look.has("chest"):
+		var chest_m := _mat(Color.WHITE, 0.8)
+		chest_m.albedo_texture = look["chest"]
+		var chest := QuadMesh.new()
+		chest.size = Vector2(0.62, 0.53)
+		var chest_mi := _mesh(upper, chest, Vector3(0.0, 0.345, -0.172), chest_m)
+		chest_mi.rotation_degrees = Vector3(0.0, 180.0, 0.0)
+		chest_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	else:
+		_box(upper, Vector3(0.30, 0.18, 0.02), Vector3(0.0, 0.38, -0.18), accent_m)     # chest panel
 	_box(upper, Vector3(0.50, 0.45, 0.20), Vector3(0.0, 0.34, 0.27), light_gray)    # backpack
 	_cyl(upper, 0.24, 0.05, Vector3(0.0, 0.65, 0.0), gray)                          # collar
-	_cyl(upper, 0.20, 0.30, Vector3(0.0, 0.77, 0.0), yellow)                        # head
+	_cyl(upper, 0.20, 0.30, Vector3(0.0, 0.77, 0.0), _mat(look["skin"]) if look.has("skin") else yellow)   # head
 
 	# Hair: cap + fringe + back + sideburns
 	var cap := SphereMesh.new()
@@ -92,8 +103,8 @@ func build(accent: Color, hair: Color) -> void:
 
 	# Face (transparent quad with eyes + smile) in front of the head cylinder
 	var face := QuadMesh.new()
-	face.size = Vector2(0.26, 0.26)
-	var face_mi := _mesh(upper, face, Vector3(0.0, 0.77, -0.206), _face_material())
+	face.size = Vector2(0.30, 0.30) if look.has("face") else Vector2(0.26, 0.26)
+	var face_mi := _mesh(upper, face, Vector3(0.0, 0.77, -0.206), _face_material(look.get("face")))
 	face_mi.rotation_degrees = Vector3(0.0, 180.0, 0.0)
 	face_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
@@ -303,11 +314,14 @@ func _cyl(parent: Node3D, radius: float, height: float, pos: Vector3, mat: Mater
 
 
 # ---------------------------------------------------------------- face
-func _face_material() -> StandardMaterial3D:
+func _face_material(portrait: Texture2D = null) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
-	m.albedo_texture = _face_texture()
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
-	m.alpha_scissor_threshold = 0.5
+	m.albedo_texture = portrait if portrait != null else _face_texture()
+	if portrait != null:
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA          # soft edges
+	else:
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+		m.alpha_scissor_threshold = 0.5
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	return m
 

@@ -134,7 +134,12 @@ func _ready() -> void:
 	_probe.radius = CAPSULE_RADIUS - 0.05
 	_probe.height = STAND_HEIGHT
 
-	_setup_model(role.accent, role.hair)
+	var look := {"skin": role.skin}
+	if role.face_path != "" and ResourceLoader.exists(role.face_path):
+		look["face"] = load(role.face_path)
+	if role.chest_path != "" and ResourceLoader.exists(role.chest_path):
+		look["chest"] = load(role.chest_path)
+	_setup_model(role.accent, role.hair, look)
 	role.build_tool(model)
 	model.tool_hit.connect(func() -> void: role.on_tool_hit(self))
 

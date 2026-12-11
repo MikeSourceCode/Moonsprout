@@ -17,6 +17,10 @@ var title := "Astronaut"
 var tagline := ""                       # one line for the HUD
 var accent := Color(0.2, 0.45, 0.95)    # suit trim colour
 var hair := Color(0.1, 0.1, 0.1)
+var person := ""                        # the character's name, shown in the HUD
+var skin := Color(1.0, 0.87, 0.75)      # head colour (matches the portrait)
+var face_path := ""                     # portrait cropped for the face, art/faces/<role>.png
+var chest_path := ""                    # suit front, art/chests/<role>.png
 var tool_name := "Tool"                 # label of the on-screen skill button
 var skills: Array[StringName] = []      # capabilities, e.g. &"build", &"climb", &"lab"
 

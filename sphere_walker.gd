@@ -77,11 +77,11 @@ func _turn_heading(wanted: Vector3, up: Vector3, rate: float, delta: float) -> v
 
 
 # ---------------------------------------------------------------- model and dust
-func _setup_model(accent: Color, hair: Color) -> void:
+func _setup_model(accent: Color, hair: Color, look: Dictionary = {}) -> void:
 	model = AstronautModel.new()
 	model.top_level = true         # positioned by _process from the interpolated transform
 	add_child(model)
-	model.build(accent, hair)
+	model.build(accent, hair, look)
 	if heading == Vector3.ZERO:
 		heading = any_tangent(get_up())
 	_prev_xf = global_transform

@@ -204,11 +204,11 @@ func _make_card(a: Astronaut) -> Control:
 	var info := VBoxContainer.new()
 	info.custom_minimum_size = Vector2(120.0, 0.0)
 	var name_l := Label.new()
-	name_l.text = a.role.title + ("  (lead)" if a == lead else "")
+	name_l.text = (a.role.person if a.role.person != "" else a.role.title) + ("  (lead)" if a == lead else "")
 	name_l.add_theme_color_override("font_color", a.role.accent.lightened(0.35))
 	info.add_child(name_l)
 	var tool_l := Label.new()
-	tool_l.text = "Tool: " + a.role.tool_name
+	tool_l.text = "%s, %s" % [a.role.title, a.role.tool_name.capitalize()]
 	tool_l.add_theme_font_size_override("font_size", 13)
 	info.add_child(tool_l)
 	row.add_child(info)

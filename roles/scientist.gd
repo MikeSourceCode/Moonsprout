@@ -12,7 +12,11 @@ func _init() -> void:
 	title = "Scientist"
 	tagline = "Lab & botany - claw hand"
 	accent = Color(0.2, 0.75, 0.35)         # green suit trim
-	hair = Color(0.35, 0.2, 0.1)
+	hair = Color(0.06, 0.06, 0.08)
+	person = "Rafael Ortega"
+	skin = Color(1.0, 0.87, 0.7)
+	face_path = "res://art/faces/scientist.png"
+	chest_path = "res://art/chests/scientist.png"
 	tool_name = "CLAW"
 	skills = [&"lab", &"botany", &"experiment"]
 

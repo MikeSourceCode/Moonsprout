@@ -15,6 +15,7 @@ var _hearts: HeartBar
 var _bar_shown := 0.0
 var _skill_button: Button
 var _crew_label: Label
+var _portrait: TextureRect
 var _prompt: Button
 var _near: Node3D
 var inventory_panel: InventoryPanel
@@ -90,6 +91,16 @@ func _ready() -> void:
 	_hearts.position = Vector2(16.0, 94.0)
 	_hearts.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(_hearts)
+
+	# Portrait of the lead, under the hearts.
+	_portrait = TextureRect.new()
+	_portrait.position = Vector2(16.0, 126.0)
+	_portrait.custom_minimum_size = Vector2(76.0, 76.0)
+	_portrait.size = Vector2(76.0, 76.0)
+	_portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(_portrait)
 
 	# Crew card, top centre: who leads and what they can do.
 	_crew_label = Label.new()
@@ -178,7 +189,12 @@ func set_lead(astronaut: Astronaut) -> void:
 	player = astronaut
 	if _crew_label == null or astronaut == null:
 		return
-	_crew_label.text = "Leading: %s\n%s" % [astronaut.role.title, astronaut.role.tagline]
+	var who: String = astronaut.role.person
+	_crew_label.text = "%s\n%s" % [("%s (%s)" % [who, astronaut.role.title]) if who != "" else "Leading: " + astronaut.role.title, astronaut.role.tagline]
+	if _portrait != null:
+		var path: String = astronaut.role.face_path
+		_portrait.texture = load(path) if path != "" and ResourceLoader.exists(path) else null
+		_portrait.visible = _portrait.texture != null
 	_crew_label.add_theme_color_override("font_color", astronaut.role.accent.lightened(0.35))
 	_skill_button.text = "%s  [Q]" % astronaut.role.tool_name
 
