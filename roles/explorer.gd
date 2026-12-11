@@ -9,7 +9,7 @@ func _init() -> void:
 	title = "Explorer"
 	tagline = "Generalist - climbing axe & rope"
 	accent = Color(1.0, 0.45, 0.1)          # orange suit
-	hair = Color(0.9, 0.48, 0.1)
+	hair = Color(0.85, 0.35, 0.1)         # (art: 0.9, 0.48, 0.1)
 	person = "Yuki Tanaka"
 	skin = Color(0.99, 0.89, 0.79)
 	face_path = "res://art/faces/explorer.png"

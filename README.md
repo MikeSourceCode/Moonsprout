@@ -49,6 +49,7 @@ Small 3D lunar platformer prototype: astronauts on the moon, with farming and hy
 - Stations, blueprints and research points are saved by `world_state.gd`.
 
 ## Character art
+Currently switched off (`Astronaut.USE_CHARACTER_ART := false`), the characters use the plain minifigure look.
 `art/source/` holds the original portraits and full-body art. `art/faces/<role>.png` (head front) and
 `art/chests/<role>.png` (suit front) are crops of them, used by `astronaut_model.gd`. Each role names its
 person, skin tone and the two image paths (`roles/*.gd`). A missing image falls back to the plain

@@ -35,6 +35,8 @@ const POUND_HANG := 0.15             # pause at the top before slamming down
 const POUND_SPEED := 20.0
 const POUND_RECOVER := 0.3           # can't move for this long after the slam
 const POUND_RADIUS := 4.0            # shockwave reach (hit by drones, phase 4)
+## Portrait faces and suit-front textures from art/ (off: the plain minifigure look).
+const USE_CHARACTER_ART := false
 const MAX_HEALTH := 3
 const INVULN_TIME := 1.5            # seconds of safety after being hurt
 const MEAL_BOOST := 1.15             # walking speed while a hot meal lasts
@@ -134,11 +136,14 @@ func _ready() -> void:
 	_probe.radius = CAPSULE_RADIUS - 0.05
 	_probe.height = STAND_HEIGHT
 
-	var look := {"skin": role.skin}
-	if role.face_path != "" and ResourceLoader.exists(role.face_path):
-		look["face"] = load(role.face_path)
-	if role.chest_path != "" and ResourceLoader.exists(role.chest_path):
-		look["chest"] = load(role.chest_path)
+	# Character art is switched off for now (set USE_CHARACTER_ART to bring the portraits back).
+	var look := {}
+	if USE_CHARACTER_ART:
+		look["skin"] = role.skin
+		if role.face_path != "" and ResourceLoader.exists(role.face_path):
+			look["face"] = load(role.face_path)
+		if role.chest_path != "" and ResourceLoader.exists(role.chest_path):
+			look["chest"] = load(role.chest_path)
 	_setup_model(role.accent, role.hair, look)
 	role.build_tool(model)
 	model.tool_hit.connect(func() -> void: role.on_tool_hit(self))

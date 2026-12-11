@@ -192,7 +192,7 @@ func set_lead(astronaut: Astronaut) -> void:
 	var who: String = astronaut.role.person
 	_crew_label.text = "%s\n%s" % [("%s (%s)" % [who, astronaut.role.title]) if who != "" else "Leading: " + astronaut.role.title, astronaut.role.tagline]
 	if _portrait != null:
-		var path: String = astronaut.role.face_path
+		var path: String = astronaut.role.face_path if Astronaut.USE_CHARACTER_ART else ""
 		_portrait.texture = load(path) if path != "" and ResourceLoader.exists(path) else null
 		_portrait.visible = _portrait.texture != null
 	_crew_label.add_theme_color_override("font_color", astronaut.role.accent.lightened(0.35))
