@@ -37,6 +37,7 @@ var _holding := 0.0           # 0..1 how far the right arm is raised for a held 
 var _holding_goal := false
 
 var trick: StringName = &""    # "", "tuck", "dive", "pound": set by the walker every frame
+var _hold_angle := 0.55
 var _tuck_w := 0.0
 var _dive_w := 0.0
 var _pound_w := 0.0
@@ -189,14 +190,18 @@ func play_swing() -> void:
 
 
 ## Hold the tool out in front (blowtorch) while true.
-func set_holding(on: bool) -> void:
+## Raise the tool arm (on) or lower it. `angle` is the arm's pitch: 0.55 aims a tool forward and a bit up,
+## 0.17 aims it exactly horizontal (used by the scientist's claw, which shoots along the ground).
+func set_holding(on: bool, angle := 0.55) -> void:
 	_holding_goal = on
+	if on:
+		_hold_angle = angle
 
 
 func _apply_tool_arm(delta: float) -> void:
 	_holding = move_toward(_holding, 1.0 if _holding_goal else 0.0, delta * 8.0)
 	if _holding > 0.0:
-		arm_r.rotation.x = lerpf(arm_r.rotation.x, 0.55, _holding)
+		arm_r.rotation.x = lerpf(arm_r.rotation.x, _hold_angle, _holding)
 		arm_r.rotation.z = lerpf(arm_r.rotation.z, 0.0, _holding)
 	if _swing_t < 0.0:
 		return

@@ -67,7 +67,7 @@ func _run() -> void:
 	var d0 := h.global_position.distance_to(lead.global_position)
 	await _f(60)
 	_check("harvester flees from a close astronaut", h.state == Drone.State.FLEE and h.global_position.distance_to(lead.global_position) > d0 + 1.5, "%.1f -> %.1f" % [d0, h.global_position.distance_to(lead.global_position)])
-	# tool damage: axe 1, hammer 2 (call the role hook with the tip next to the drone)
+	# tool damage: axe 1, torch 1/s (call the role hook with the tip next to the drone)
 	await _clear_drones()
 	lead.teleport_to(_at(far, 40.0), Vector3(0, 0, 1))
 	h = Drone.spawn(main, Drone.Kind.HARVESTER, _at(far, 41.2))
@@ -77,8 +77,10 @@ func _run() -> void:
 	explorer.role.on_tool_hit(explorer)
 	_check("axe does 1 damage", absf(h.hp - 2.0) < 0.01, "hp %.1f" % h.hp)
 	engineer.model.tool_tip.global_position = h.hit_center()
-	engineer.role.on_tool_hit(engineer)
-	_check("hammer does 2 damage and breaks the drone", h.dead or h.is_queued_for_deletion(), "hp %.1f" % h.hp)
+	engineer.role.skill_held(engineer, 1.0)
+	_check("torch burns 1 HP per second", absf(h.hp - 1.0) < 0.01, "hp %.2f" % h.hp)
+	engineer.role.skill_held(engineer, 1.5)
+	_check("torch breaks the drone", h.dead or h.is_queued_for_deletion(), "hp %.1f" % h.hp)
 	await _f(3)
 	var drops := get_nodes_in_group("pickups")
 	_check("broken drone leaves loot (at least scrap)", drops.size() >= 1 and drops.any(func(p): return p.item_id == "scrap"), "%d pickups" % drops.size())
@@ -166,6 +168,43 @@ func _run() -> void:
 	g.take_hit(2.0, null)
 	_check("guard is bulky (8 hp)", absf(g.hp - 6.0) < 0.01 and not g.dead)
 
+	# --- scientist's claw: reels in a far item, drags a harvester, only pinches a guard
+	await _clear_drones()
+	var sci := _by_role(&"scientist")
+	for a in main.crew:
+		if a != sci: a.teleport_to(_at(Vector3(-1, 0, 0), 20.0), Vector3(0, 0, 1))
+	sci.teleport_to(_at(far, 30.0), Vector3(0, 0, 1))
+	sci.inventory.clear()
+	main._cycle_lead()
+	while main.player != sci: main._cycle_lead()
+	await _f(30)
+	var fwd := SphereWalker.tangent(sci.heading, sci.get_up())
+	Pickup.spawn(main, "glow_crystal", 1, sci.global_position + fwd * 3.5)
+	var claw: ClawTool = sci.role.claw
+	claw.fire(sci)
+	await _f(8)
+	_check("claw extends out from the hand", claw.phase != ClawTool.Phase.IDLE and claw.length > 1.0, "length %.2f" % claw.length)
+	await _f(120)
+	_check("claw brings back an item from 3.5 m and bags it", sci.inventory.count_of("glow_crystal") == 1 and get_nodes_in_group("pickups").is_empty() and not claw.is_busy())
+	var hv := Drone.spawn(main, Drone.Kind.HARVESTER, sci.global_position + fwd * 3.5)
+	await _f(2)
+	hv.hp = 3.0
+	claw.fire(sci)
+	await _f(120)
+	_check("claw hurts a harvester it catches", hv.hp < 3.0 or hv.dead, "hp %.1f" % hv.hp)
+	var gd := Drone.spawn(main, Drone.Kind.GUARD, sci.global_position + fwd * 3.5)
+	gd.home = gd.global_position
+	await _f(2)
+	claw.fire(sci)
+	await _f(120)
+	_check("claw only pinches a guard (0.5), it is too heavy", gd.hp > Drone.GUARD_HP - 0.6 and not gd.dead and gd.global_position.distance_to(sci.global_position) > 1.5, "hp %.1f" % gd.hp)
+	var tries := 0
+	claw.fire(sci); claw.fire(sci)
+	_check("firing again while out is ignored", claw.phase == ClawTool.Phase.EXTEND)
+	await _f(120)
+	await _clear_drones()
+	for a in main.crew: a.health = 3
+
 	# --- fainting
 	await _clear_drones()
 	var l2: Astronaut = main.player
@@ -186,7 +225,10 @@ func _run() -> void:
 	_check("fainted: the loot is still there (not picked up from afar)", get_nodes_in_group("pickups").size() == 2)
 	l2.teleport_to(fell_at, Vector3(0, 0, 1))
 	await _f(80)
-	_check("fainted: walking back recovers the items", l2.inventory.count_of("ration_pack") == 3 and l2.inventory.count_of("battery") == 2)
+	var got_r := 0; var got_b := 0
+	for a in main.crew:
+		got_r += a.inventory.count_of("ration_pack"); got_b += a.inventory.count_of("battery")
+	_check("fainted: walking back recovers the items (whoever gets there first)", got_r >= 3 and got_b >= 2 and get_nodes_in_group("pickups").is_empty(), "%d rations, %d batteries" % [got_r, got_b])
 
 	# --- saving the world
 	await _clear_drones()

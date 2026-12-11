@@ -29,7 +29,7 @@ Small 3D lunar platformer prototype: astronauts on the moon, with farming and hy
 - `drone.gd`: **harvesters** (small, harmless, work around a site, run when you get close) and **guards**
   (bulky, red pennant with a ring of yellow dots, patrol, chase the LEAD at 4.5 m/s from 14 m, give up at 22 m,
   flash red for 0.6 s, then slam: one heart). Walking speed is 5 m/s, so you can outrun them.
-- Tools hurt them: axe 1, hammer 2, torch 1 per second (`combat.gd`), ground pound shockwave 2.
+- Tools hurt them: axe 1, torch 1 per second, claw 1 (0.5 on a guard) (`combat.gd`), ground pound shockwave 2.
 - Broken drones drop scrap, sometimes a moon sprout or a rare find (`Combat.roll_loot`); loot lies on the
   ground (`pickup.gd`) and is picked up by walking over it, if the bag has room.
 - Each crew member has 3 hearts and 1.5 s of safety after a hit. At 0 they wake up at the lander and their
@@ -51,8 +51,8 @@ follow. What a character can DO lives in its role, one file each in `roles/`:
 | Role | Suit | Tool | Skill today | Planned |
 |---|---|---|---|---|
 | Explorer | orange | climbing axe + rope coil | axe swing | anchor the rope, climb |
-| Engineer | blue | hammer | hammer swing | repair, build |
-| Scientist | green | blowtorch (hold) | torch flame | lab work, planting, experiments |
+| Engineer | blue | blowtorch (hold), hammer on the belt | torch flame | repair, build |
+| Scientist | green | retractable claw hand (claw-machine style) | claw shoots 4.5 m, grabs, reels in | lab work, planting, experiments |
 
 To change what a character does, override the hooks in its role (`skill_pressed`, `skill_held`,
 `skill_released`, `on_tool_hit`, `can()`; see `roles/role.gd`). To add a character: write a `Role`

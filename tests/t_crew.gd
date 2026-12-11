@@ -37,12 +37,17 @@ func _run() -> void:
 		Input.action_press("skill")
 		await _f(45)
 		var flame_on := false
-		if a.role.id == &"scientist":
+		var claw_out := false
+		if a.role.id == &"engineer":
 			flame_on = a.role._flame.visible
+		if a.role.id == &"scientist":
+			claw_out = a.role.claw.is_busy() or a.role.claw.length > a.role.claw.HOME_LEN
 		Input.action_release("skill")
 		await _f(45)
-		if a.role.id == &"scientist":
-			_check("scientist torch lit while held, off after", flame_on and not a.role._flame.visible)
+		if a.role.id == &"engineer":
+			_check("engineer torch lit while held, off after", flame_on and not a.role._flame.visible)
+		elif a.role.id == &"scientist":
+			_check("scientist claw shoots out and is folded again", claw_out and not a.role.claw.is_busy() and a.role.claw.length <= a.role.claw.HOME_LEN + 0.01)
 		else:
 			_check("%s swing fires tool_hit once" % a.role.id, hits[0] == 1, "hits=%d" % hits[0])
 		main._cycle_lead()

@@ -60,6 +60,11 @@ func _physics_process(delta: float) -> void:
 				return
 
 
+## Hand the item to this astronaut (also used by the scientist's claw). True when it is all taken.
+func collect_by(a: Astronaut) -> bool:
+	return _collect(a)
+
+
 func _collect(a: Astronaut) -> bool:
 	var left: int = a.inventory.add(item_id, count)
 	var taken := count - left
