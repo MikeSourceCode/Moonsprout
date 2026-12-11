@@ -11,7 +11,7 @@ func _init() -> void:
 	accent = Color(1.0, 0.45, 0.1)          # orange suit
 	hair = Color(0.85, 0.35, 0.1)
 	tool_name = "AXE"
-	skills = [&"climb", &"scout"]
+	skills = [&"climb", &"scout", &"cook"]
 
 
 func build_tool(model: AstronautModel) -> void:

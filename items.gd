@@ -22,6 +22,7 @@ const DEFS := {
 	"ration_pack": {"name": "Ration pack", "category": "Food", "color": Color(0.35, 0.7, 0.4), "glyph": "RP"},
 	"freeze_dried_meal": {"name": "Freeze-dried meal", "category": "Food", "color": Color(0.8, 0.6, 0.35), "glyph": "FM"},
 	"sprout": {"name": "Moon sprout", "category": "Food", "color": Color(0.55, 0.9, 0.35), "glyph": "MS"},
+	"hot_meal": {"name": "Hot meal", "category": "Food", "stack": 8, "color": Color(1.0, 0.6, 0.25), "glyph": "HM"},
 	"seed_tray": {"name": "Seed tray (empty)", "category": "Food", "color": Color(0.5, 0.4, 0.25), "glyph": "ST"},
 	# Materials
 	"aluminium_strut": {"name": "Aluminium strut", "category": "Materials", "color": Color(0.78, 0.8, 0.84), "glyph": "AS"},

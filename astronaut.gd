@@ -37,6 +37,8 @@ const POUND_RECOVER := 0.3           # can't move for this long after the slam
 const POUND_RADIUS := 4.0            # shockwave reach (hit by drones, phase 4)
 const MAX_HEALTH := 3
 const INVULN_TIME := 1.5            # seconds of safety after being hurt
+const MEAL_BOOST := 1.15             # walking speed while a hot meal lasts
+const MEAL_TIME := 60.0
 const TUCK_TIME := 0.45              # how long the double-hop pose shows
 
 const STAND_HEIGHT := 1.8
@@ -69,6 +71,7 @@ signal ground_pounded(point: Vector3, radius: float)
 var role: Role
 var health := MAX_HEALTH
 var _invuln := 0.0
+var buff_time := 0.0                 # seconds of meal boost left
 var inventory := Inventory.new(2, 2)   # what this character carries
 var is_lead := false
 var camera_rig: CameraRig
@@ -187,6 +190,7 @@ func call_now() -> void:
 # ---------------------------------------------------------------- physics
 func _update_physics(delta: float) -> void:
 	_invuln = maxf(_invuln - delta, 0.0)
+	buff_time = maxf(buff_time - delta, 0.0)
 	var up := get_up()
 	_align_to_surface(up)
 	if is_lead:
@@ -207,7 +211,7 @@ func _lead_step(delta: float, up: Vector3) -> void:
 	var cam_right := cam_fwd.cross(up)
 	# get_vector: W gives y = -1 (and D gives x = +1), so forward is -y.
 	var dir := cam_fwd * -input_dir.y + cam_right * input_dir.x
-	var speed := WALK_SPEED * lerpf(1.0, DUCK_SPEED_MULT, duck_amount)
+	var speed := WALK_SPEED * lerpf(1.0, DUCK_SPEED_MULT, duck_amount) * (MEAL_BOOST if buff_time > 0.0 else 1.0)
 	var vert := velocity.dot(up)
 	var horiz := velocity - up * vert
 	var rate := ACCEL if dir.length() > 0.05 else DECEL
@@ -582,3 +586,13 @@ func _process(delta: float) -> void:
 	super(delta)
 	if model != null:
 		model.visible = _invuln <= 0.0 or int(_invuln * 14.0) % 2 == 0      # blink while safe-after-hit
+
+
+## Eat a hot meal from the bag: one heart back and a speed boost for a minute. True if eaten.
+func eat() -> bool:
+	if inventory.remove("hot_meal", 1) < 1:
+		return false
+	health = mini(health + 1, MAX_HEALTH)
+	buff_time = MEAL_TIME
+	get_tree().call_group("hud", "show_toast", "%s ate a hot meal: heart restored, faster for a minute" % role.title)
+	return true

@@ -79,6 +79,11 @@ func _register_inputs() -> void:
 	_add_key_action("switch_character", [KEY_TAB])   # next crew member takes the lead
 	_add_key_action("interact", [KEY_E])             # open the lander cargo bay when close
 	_add_key_action("inventory", [KEY_I])            # your own 2x2 bag, anywhere
+	_add_key_action("build_mode", [KEY_B])           # engineer: place stations
+	_add_key_action("build_next", [KEY_BRACKETRIGHT])
+	_add_key_action("build_prev", [KEY_BRACKETLEFT])
+	_add_key_action("build_place", [KEY_ENTER, KEY_KP_ENTER])
+	_add_key_action("eat", [KEY_H])                  # eat a hot meal
 	_add_key_action("quick_save", [KEY_F5])
 	_add_key_action("quick_load", [KEY_F9])
 
@@ -248,12 +253,16 @@ func _spawn_lander() -> void:
 
 
 var world: WorldState
+var build_mode: BuildMode
 
 func _spawn_world() -> void:
 	world = WorldState.new()
 	world.name = "World"
 	add_child(world)
 	world.spawn_defaults(-_sun.global_transform.basis.z)
+	build_mode = BuildMode.new()
+	build_mode.main_node = self
+	add_child(build_mode)
 
 
 func _spawn_camera() -> void:
@@ -280,6 +289,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_tree().call_group("astronauts", "call_now")
 	elif event.is_action_pressed("switch_character"):
 		_cycle_lead()
+	elif event.is_action_pressed("eat"):
+		if not player.eat():
+			hud.show_toast("No hot meal in %s's bag" % player.role.title)
 	elif event.is_action_pressed("quick_save"):
 		save_to_slot(SaveGame.QUICK_SLOT)
 	elif event.is_action_pressed("quick_load"):

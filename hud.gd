@@ -16,6 +16,7 @@ var _bar_shown := 0.0
 var _skill_button: Button
 var _crew_label: Label
 var _prompt: Button
+var _near: Node3D
 var inventory_panel: InventoryPanel
 var _toast: Label
 var _toast_tween: Tween
@@ -114,12 +115,12 @@ func _ready() -> void:
 	_prompt.offset_top = -90.0
 	_prompt.offset_bottom = -90.0
 	_prompt.visible = false
-	_prompt.pressed.connect(_open_lander)
+	_prompt.pressed.connect(_interact)
 	root.add_child(_prompt)
 
 	# Controls label, bottom left.
 	var label := Label.new()
-	label.text = "WASD move | Space jump | C duck | Q skill | Tab switch | E lander | V camera | F call | RMB look\nI bag | Esc menu | F5 quick save | F9 quick load"
+	label.text = "WASD move | Space jump | C duck | Q skill | Tab switch | E use | V camera | F call | RMB look\nI bag | B build (engineer) | H eat | Esc menu | F5 quick save | F9 quick load"
 	label.anchor_left = 0.0
 	label.anchor_right = 0.0
 	label.anchor_top = 1.0
@@ -190,7 +191,10 @@ func _process(delta: float) -> void:
 	_bar_shown = target if target > _bar_shown else lerpf(_bar_shown, target, 1.0 - exp(-8.0 * delta))
 	_jump_bar.value = _bar_shown
 	_hearts.health = player.health
-	_prompt.visible = not inventory_panel.visible and lander != null and lander.is_near(player.global_position)
+	_near = _nearest_interactable()
+	_prompt.visible = not inventory_panel.visible and _near != null
+	if _prompt.visible:
+		_prompt.text = "[E]  Open lander cargo bay" if _near == lander else _near.prompt_text(player)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -198,7 +202,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		if inventory_panel.visible:
 			inventory_panel.close()
 		elif _prompt.visible:
-			_open_lander()
+			_interact()
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("inventory"):
 		_toggle_bag()
@@ -221,6 +225,34 @@ func _make_action_button(text: String, action: StringName, height := 100.0, font
 
 func _on_mode_changed(shoulder: bool) -> void:
 	_cam_button.text = "Camera: Over-the-shoulder" if shoulder else "Camera: Third-person"
+
+
+# ---------------------------------------------------------------- interacting (E)
+## The lander or a station close enough to use, the nearest one.
+func _nearest_interactable() -> Node3D:
+	if player == null:
+		return null
+	var best: Node3D = null
+	var bd := 1e9
+	if lander != null and lander.is_near(player.global_position):
+		best = lander
+		bd = lander.global_position.distance_to(player.global_position)
+	for st in get_tree().get_nodes_in_group("stations"):
+		var d: float = st.global_position.distance_to(player.global_position)
+		if d <= Station.INTERACT_RADIUS and d < bd:
+			best = st
+			bd = d
+	return best
+
+
+func _interact() -> void:
+	var target := _near if _near != null else _nearest_interactable()
+	if target == null:
+		return
+	if target == lander:
+		_open_lander()
+	else:
+		show_toast((target as Station).interact(player))
 
 
 # ---------------------------------------------------------------- inventory screens

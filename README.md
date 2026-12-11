@@ -36,6 +36,18 @@ Small 3D lunar platformer prototype: astronauts on the moon, with farming and hy
   bag spills where they fell.
 - `world_state.gd` places the starting drones and saves/loads drones and loose items.
 
+## Stations and building
+- **B** (Engineer only): build mode. A green/red preview follows you; `[` `]` choose, **Enter** builds. The cost is
+  paid from the ship's inventory. Stations must be 6-45 m from the lander and 4 m apart (`build_mode.gd`).
+- Stations (`station.gd` base, `stations/`): **Lab** (Scientist researches rare finds; the first one unlocks the
+  Floodlight blueprint, later ones give data points), **Galley** (Explorer cooks 2 sprouts + 1 ration into
+  2 hot meals), **Hydroponic bed** (Scientist plants a seed tray, 4 minutes later it yields 4 sprouts),
+  **Floodlight** (Engineer feeds batteries; each lights it for 5 minutes).
+- Walk up and press **E**. If your character is the wrong role the prompt says who can use it.
+- **H** eats a hot meal: one heart back and a speed boost for a minute.
+- To add a station: write `stations/<name>.gd` extending `Station`, add it to `Station.RECIPES` and `PATHS`.
+- Stations, blueprints and research points are saved by `world_state.gd`.
+
 ## Layout
 - Spawn is at the south end of the big platform, heading north (-Z).
 - 1 m and 2 m steps on the left (the 2 m one needs a longer jump hold).

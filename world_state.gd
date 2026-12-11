@@ -7,8 +7,34 @@ extends Node
 const R := 60.35
 
 
+## Blueprints the crew may build. Everything not marked "locked" in Station.RECIPES starts unlocked.
+var unlocked: Dictionary = {}
+var research_points := 0
+
+
 func _ready() -> void:
 	add_to_group("saveable")
+	add_to_group("world_state")
+	for k in Station.RECIPES:
+		unlocked[k] = not bool(Station.RECIPES[k].get("locked", false))
+
+
+func is_unlocked(kind: String) -> bool:
+	return bool(unlocked.get(kind, false))
+
+
+func unlock(kind: String) -> void:
+	if Station.RECIPES.has(kind):
+		unlocked[kind] = true
+
+
+func place_station(kind: String, at: Vector3, face: Vector3) -> Station:
+	var st := Station.create(kind)
+	if st == null:
+		return null
+	get_parent().add_child(st)
+	st.place_at(at, face)
+	return st
 
 
 ## dir_from_up: unit vector on the ground plane; arc_m: distance in metres from the north pole.
@@ -46,7 +72,14 @@ func save_data() -> Dictionary:
 	var items: Array = []
 	for p in get_tree().get_nodes_in_group("pickups"):
 		items.append({"id": p.item_id, "count": p.count, "pos": SaveGame.v3(p.global_position)})
-	return {"drones": drones, "pickups": items}
+	var stations: Array = []
+	for st in get_tree().get_nodes_in_group("stations"):
+		stations.append({"kind": st.kind, "pos": SaveGame.v3(st.global_position), "facing": SaveGame.v3(st.facing), "state": st.save_state()})
+	var open_kinds: Array = []
+	for k in unlocked:
+		if unlocked[k]:
+			open_kinds.append(k)
+	return {"drones": drones, "pickups": items, "stations": stations, "unlocked": open_kinds, "points": research_points}
 
 
 func load_data(d: Dictionary) -> void:
@@ -58,7 +91,28 @@ func load_data(d: Dictionary) -> void:
 	for n in get_tree().get_nodes_in_group("pickups"):
 		n.remove_from_group("pickups")
 		n.queue_free()
+	for n in get_tree().get_nodes_in_group("stations"):
+		n.remove_from_group("stations")
+		n.remove_from_group("floodlights")
+		n.queue_free()
+	if d.has("unlocked") and d["unlocked"] is Array:
+		for k in unlocked:
+			unlocked[k] = not bool(Station.RECIPES[k].get("locked", false))
+		for k in d["unlocked"]:
+			unlock(str(k))
+	research_points = maxi(int(d.get("points", research_points)), 0)
 	var parent := get_parent()
+	var stations: Variant = d.get("stations", [])
+	if stations is Array:
+		for e in stations:
+			if not (e is Dictionary):
+				continue
+			var pos := SaveGame.to_v3(e.get("pos"))
+			if pos.length() < 1.0 or not Station.PATHS.has(str(e.get("kind", ""))):
+				continue
+			var st := place_station(str(e["kind"]), pos, SaveGame.to_v3(e.get("facing"), Vector3.FORWARD))
+			if st != null and e.get("state") is Dictionary:
+				st.load_state(e["state"])
 	var drones: Variant = d.get("drones", [])
 	if drones is Array:
 		for e in drones:
