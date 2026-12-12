@@ -63,6 +63,16 @@ Goal: open the gate in the shadow wall and walk into the dark.
 - Saves from before the missions get fresh beacons when loaded.
 - Test: `tests/t_missions.gd` plays the whole chain.
 
+## Landing intro (phase 7)
+A new game opens with a cutscene (`intro.gd`): fade in from black, the lander comes down on leg thrusters
+whose fire swells near the ground, slows and settles in a puff of dust, the hatch opens, the stairs extend,
+the camp props pop in and the three crew walk down. The camera then glides into the game camera.
+- Everything is a function of one clock, so skipping (Space, Enter or Esc) lands in the same state.
+- It never plays when loading a save, headless, with `MOONSPROUT_NO_INTRO=1` or with `-- --no-intro`.
+- Crew are driven by `Astronaut.scripted` (no AI, gravity or damage while it is on).
+- Lander cutscene hooks: `set_thrust`, `set_hatch`, `set_ladder`, `set_cargo_progress`.
+- Test: `tests/t_intro.gd`.
+
 ## Character look: moulded toy plastic
 The crew are built like a toy minifigure, in code (`astronaut_model.gd`), with no photo textures:
 - glossy ABS-style plastic (clear-coat) on boxes with chamfered edges (`toy_mesh.gd`, `bevel_box`);

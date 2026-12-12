@@ -62,6 +62,11 @@ func _ready() -> void:
 	var loaded := SaveGame.apply_pending(get_tree())
 	if loaded != "":
 		hud.show_toast("Loaded: " + loaded)
+	elif Intro.should_play():
+		intro = Intro.new()
+		intro.name = "Intro"
+		add_child(intro)                         # last, so it sees input first (Space skips)
+		intro.start(self)
 
 
 # ---------------------------------------------------------------- input
@@ -254,6 +259,7 @@ func _spawn_lander() -> void:
 
 var world: WorldState
 var gate: DarkGate
+var intro: Intro
 var build_mode: BuildMode
 
 func _spawn_world() -> void:

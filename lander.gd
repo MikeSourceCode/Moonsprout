@@ -18,6 +18,15 @@ const STARTER := {
 
 var inventory := Inventory.new(8, 8)
 
+## Parts the landing and take-off cutscenes animate (intro.gd). Defaults = the finished, parked look.
+var hatch: Node3D                    # swings open on a hinge at its top edge
+var ladder: Node3D                   # scales out from the hatch
+var cargo: Node3D                    # the crates and camp props; each child pops in on its own
+var _flames: Array[MeshInstance3D] = []      # outer, inner cone per nozzle (4 legs + main engine)
+var _flame_base: Array[float] = []
+var _flame_light: OmniLight3D
+var thrust := 0.0
+
 var _beacon: MeshInstance3D
 var _beacon_mat: StandardMaterial3D
 var _t := 0.0
@@ -84,7 +93,12 @@ func _build() -> void:
 	Role.box(self, Vector3(2.5, 1.8, 2.1), Vector3(0.0, 3.25, 0.0), grey)
 	Role.box(self, Vector3(0.5, 0.45, 0.06), Vector3(-0.55, 3.6, 1.07), dark)       # window
 	Role.box(self, Vector3(0.5, 0.45, 0.06), Vector3(0.55, 3.6, 1.07), dark)        # window
-	Role.box(self, Vector3(0.8, 0.85, 0.06), Vector3(0.0, 2.85, 1.07), steel)       # hatch
+	Role.box(self, Vector3(0.7, 0.75, 0.04), Vector3(0.0, 2.85, 1.052), dark)       # doorway
+	hatch = Node3D.new()                                                            # hatch door
+	hatch.name = "Hatch"
+	hatch.position = Vector3(0.0, 3.275, 1.07)
+	add_child(hatch)
+	Role.box(hatch, Vector3(0.8, 0.85, 0.06), Vector3(0.0, -0.425, 0.0), steel)
 	for sx in [-1.0, 1.0]:
 		for sz in [-1.0, 1.0]:
 			Role.box(self, Vector3(0.36, 0.36, 0.36), Vector3(sx * 1.3, 3.0, sz * 0.9), steel)   # RCS quads
@@ -112,13 +126,20 @@ func _build() -> void:
 		Role.cyl(self, 0.5, 0.1, Vector3(foot.x, 0.05, foot.z), pad_m)
 	_ladder()
 
-	# Cargo beside the hatch, the things the bay panel talks about.
-	Role.box(self, Vector3(0.9, 0.7, 0.7), Vector3(-2.6, 0.35, 3.4), Role.mat(Color(0.9, 0.5, 0.15), 0.8))     # storage
-	Role.box(self, Vector3(0.7, 0.5, 0.7), Vector3(-2.6, 0.95, 3.4), Role.mat(Color(0.85, 0.45, 0.12), 0.8))
-	Role.box(self, Vector3(0.9, 0.6, 0.7), Vector3(-1.5, 0.3, 3.6), Role.mat(Color(0.3, 0.7, 0.35), 0.8))      # food
-	Role.cyl(self, 0.32, 0.9, Vector3(2.0, 0.45, 3.4), Role.mat(Color(0.8, 0.82, 0.86), 0.4, 0.6))               # oxygen
-	Role.cyl(self, 0.32, 0.9, Vector3(2.7, 0.45, 3.2), Role.mat(Color(0.8, 0.82, 0.86), 0.4, 0.6))
-	Role.box(self, Vector3(1.3, 0.25, 0.5), Vector3(3.3, 0.125, 4.2), Role.mat(Color(0.55, 0.57, 0.6), 0.5, 0.6))   # materials
+	# Camp props beside the hatch: the things the bay panel talks about, plus a solar panel and a lamp
+	# tripod. They are separate nodes so the landing cutscene can pop them in one by one.
+	cargo = Node3D.new()
+	cargo.name = "Cargo"
+	add_child(cargo)
+	var orange := Role.mat(Color(0.9, 0.5, 0.15), 0.8)
+	Role.box(cargo, Vector3(0.9, 0.7, 0.7), Vector3(-2.6, 0.35, 3.4), orange)                  # storage
+	Role.box(cargo, Vector3(0.7, 0.5, 0.7), Vector3(-2.6, 0.95, 3.4), Role.mat(Color(0.85, 0.45, 0.12), 0.8))
+	Role.box(cargo, Vector3(0.9, 0.6, 0.7), Vector3(-1.5, 0.3, 3.6), Role.mat(Color(0.3, 0.7, 0.35), 0.8))   # food
+	Role.cyl(cargo, 0.32, 0.9, Vector3(2.0, 0.45, 3.4), Role.mat(Color(0.8, 0.82, 0.86), 0.4, 0.6))          # oxygen
+	Role.cyl(cargo, 0.32, 0.9, Vector3(2.7, 0.45, 3.2), Role.mat(Color(0.8, 0.82, 0.86), 0.4, 0.6))
+	Role.box(cargo, Vector3(1.3, 0.25, 0.5), Vector3(3.3, 0.125, 4.2), Role.mat(Color(0.55, 0.57, 0.6), 0.5, 0.6))   # materials
+	_solar_panel(Vector3(4.8, 0.0, 1.2), steel)
+	_lamp_tripod(Vector3(-4.2, 0.0, 1.8), steel)
 
 	# Collision: descent stage and cabin (the camera's spring arm hits these too, which is wanted).
 	var body := StaticBody3D.new()
@@ -140,7 +161,7 @@ func _build() -> void:
 	body.add_child(c2)
 
 
-func _strut(a: Vector3, b: Vector3, radius: float, material: Material) -> void:
+func _strut(a: Vector3, b: Vector3, radius: float, material: Material, parent: Node3D = null) -> void:
 	var dir := b - a
 	var m := CylinderMesh.new()
 	m.top_radius = radius
@@ -152,16 +173,153 @@ func _strut(a: Vector3, b: Vector3, radius: float, material: Material) -> void:
 	mi.mesh = m
 	mi.material_override = material
 	mi.transform = Transform3D(Basis(Quaternion(Vector3.UP, dir.normalized())), (a + b) * 0.5)
-	add_child(mi)
+	(parent if parent != null else self).add_child(mi)
 
 
-## Ladder from the hatch down to the ground: two rails and rungs.
+## Ladder from the hatch down to the ground: two rails and rungs, hinged at the hatch so it can extend.
 func _ladder() -> void:
 	var steel := Role.mat(Color(0.5, 0.52, 0.56), 0.45, 0.7)
 	var top := Vector3(0.0, 2.45, 1.45)
 	var foot := Vector3(0.0, 0.1, 2.3)
+	ladder = Node3D.new()
+	ladder.name = "Ladder"
+	ladder.position = top
+	add_child(ladder)
+	var rel := foot - top
 	for sx in [-0.22, 0.22]:
-		_strut(top + Vector3(sx, 0.0, 0.0), foot + Vector3(sx, 0.0, 0.0), 0.03, steel)
+		_strut(Vector3(sx, 0.0, 0.0), rel + Vector3(sx, 0.0, 0.0), 0.03, steel, ladder)
 	for r in 6:
-		var p := top.lerp(foot, (r + 0.5) / 6.0)
-		Role.box(self, Vector3(0.44, 0.04, 0.05), p, steel)
+		var p := Vector3.ZERO.lerp(rel, (r + 0.5) / 6.0)
+		Role.box(ladder, Vector3(0.44, 0.04, 0.05), p, steel)
+
+
+## Top and foot of the ladder in lander space (the cutscenes walk the crew down it).
+static func ladder_top() -> Vector3:
+	return Vector3(0.0, 2.45, 1.45)
+
+
+static func ladder_foot() -> Vector3:
+	return Vector3(0.0, 0.1, 2.3)
+
+
+## Solar panel on a stand, tilted toward the sun side.
+func _solar_panel(at: Vector3, steel: Material) -> void:
+	var stand := Node3D.new()
+	stand.name = "SolarPanel"
+	stand.position = at
+	cargo.add_child(stand)
+	Role.cyl(stand, 0.05, 1.1, Vector3(0.0, 0.55, 0.0), steel)
+	var cell := Role.mat(Color(0.1, 0.18, 0.4), 0.25, 0.5)
+	Role.box(stand, Vector3(1.7, 0.06, 1.1), Vector3(0.0, 1.2, 0.0), cell, Vector3(-28.0, 20.0, 0.0))
+	Role.box(stand, Vector3(1.78, 0.04, 1.18), Vector3(0.0, 1.17, 0.0), steel, Vector3(-28.0, 20.0, 0.0))
+
+
+## A work-lamp on a tripod.
+func _lamp_tripod(at: Vector3, steel: Material) -> void:
+	var tri := Node3D.new()
+	tri.name = "LampTripod"
+	tri.position = at
+	cargo.add_child(tri)
+	for i in 3:
+		var a := TAU * i / 3.0
+		_strut(Vector3(0.0, 1.3, 0.0), Vector3(sin(a) * 0.55, 0.0, cos(a) * 0.55), 0.025, steel, tri)
+	var lamp := Role.mat(Color(1.0, 0.95, 0.75), 0.3)
+	lamp.emission_enabled = true
+	lamp.emission = Color(1.0, 0.92, 0.7)
+	lamp.emission_energy_multiplier = 1.5
+	Role.box(tri, Vector3(0.45, 0.3, 0.25), Vector3(0.0, 1.4, 0.0), steel)
+	Role.box(tri, Vector3(0.38, 0.22, 0.04), Vector3(0.0, 1.4, -0.14), lamp)
+
+
+# ---------------------------------------------------------------- cutscene hooks (intro.gd)
+## 0 = closed, 1 = open (swings out and up, like an awning over the doorway).
+func set_hatch(open: float) -> void:
+	hatch.rotation_degrees.x = -125.0 * clampf(open, 0.0, 1.0)
+
+
+## 0 = stowed, 1 = fully extended.
+func set_ladder(extended: float) -> void:
+	var e := clampf(extended, 0.0, 1.0)
+	ladder.visible = e > 0.01
+	ladder.scale = Vector3.ONE * maxf(e, 0.01)
+
+
+## Pop the camp props in one by one: `progress` 0..1 over all of them, `each` = fraction each one takes.
+func set_cargo_progress(progress: float, each := 0.18) -> void:
+	var n := cargo.get_child_count()
+	for i in n:
+		var c := cargo.get_child(i) as Node3D
+		var start := (1.0 - each) * float(i) / maxf(n - 1, 1)
+		var k := clampf((progress - start) / each, 0.0, 1.0)
+		# ease-out-back: overshoots a little, then settles
+		var e := 1.0 + 2.70158 * pow(k - 1.0, 3.0) + 1.70158 * pow(k - 1.0, 2.0)
+		c.scale = Vector3.ONE * maxf(e, 0.0001)
+		c.visible = k > 0.0
+
+
+## Engine fire from the four legs and the main bell. 0 = off, 1 = full burn. `time` makes it flicker.
+func set_thrust(amount: float, time: float) -> void:
+	thrust = clampf(amount, 0.0, 1.0)
+	if _flames.is_empty():
+		_build_flames()
+	for i in _flames.size():
+		var f := _flames[i]
+		var pair := i / 2
+		var inner := i % 2 == 1
+		f.visible = thrust > 0.01
+		if not f.visible:
+			continue
+		var main_engine := pair == 4
+		var length := (1.0 + 3.2 * thrust) if main_engine else (0.35 + 1.7 * thrust)
+		length *= 1.0 + 0.10 * sin(time * 53.0 + pair * 1.7) + 0.06 * sin(time * 97.0 + pair * 0.9)
+		if inner:
+			length *= 0.62
+		var width := (0.28 + 0.34 * thrust) if main_engine else (0.10 + 0.12 * thrust)
+		if inner:
+			width *= 0.55
+		f.scale = Vector3(width, length, width)
+		f.position.y = _flame_base[pair] - length * 0.5
+	_flame_light.visible = thrust > 0.01
+	_flame_light.light_energy = 6.0 * thrust * (1.0 + 0.12 * sin(time * 61.0))
+
+
+func _build_flames() -> void:
+	var outer := StandardMaterial3D.new()
+	outer.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	outer.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	outer.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	outer.albedo_color = Color(1.0, 0.42, 0.08, 0.7)
+	outer.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var inner := outer.duplicate() as StandardMaterial3D
+	inner.albedo_color = Color(1.0, 0.92, 0.62, 0.9)
+	var steel := Role.mat(Color(0.3, 0.32, 0.36), 0.4, 0.8)
+	var spots: Array[Vector3] = []
+	for i in 4:                                   # nozzles on the legs, pointing down
+		var a := deg_to_rad(45.0 + 90.0 * i)
+		spots.append(Vector3(sin(a) * 1.62, 1.55, cos(a) * 1.62))
+	spots.append(Vector3(0.0, 0.34, 0.0))         # main engine
+	for k in spots.size():
+		if k < 4:
+			Role.cyl(self, 0.05, 0.16, spots[k] + Vector3(0.0, 0.08, 0.0), steel, Vector3.ZERO, 0.11)
+		_flame_base.append(spots[k].y)
+		for layer in 2:
+			var cone := CylinderMesh.new()
+			cone.top_radius = 1.0                 # wide at the nozzle, a point at the tip
+			cone.bottom_radius = 0.0
+			cone.height = 1.0
+			cone.radial_segments = 10
+			cone.rings = 1
+			var mi := MeshInstance3D.new()
+			mi.mesh = cone
+			mi.material_override = outer if layer == 0 else inner
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			mi.position = Vector3(spots[k].x, spots[k].y - 0.5, spots[k].z)
+			mi.visible = false
+			add_child(mi)
+			_flames.append(mi)
+	_flame_light = OmniLight3D.new()
+	_flame_light.position = Vector3(0.0, 0.4, 0.0)
+	_flame_light.light_color = Color(1.0, 0.6, 0.25)
+	_flame_light.omni_range = 16.0
+	_flame_light.visible = false
+	add_child(_flame_light)

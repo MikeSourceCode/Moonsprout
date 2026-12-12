@@ -198,7 +198,32 @@ func call_now() -> void:
 
 
 # ---------------------------------------------------------------- physics
+## Cutscene control (intro.gd): while `scripted`, the body is put exactly where the cutscene says, with no
+## gravity, AI, input or damage. `script_speed` drives the walk animation (1 = walk).
+var scripted := false
+var script_pos := Vector3.ZERO
+var script_face := Vector3.FORWARD
+var script_speed := 0.0
+var script_visible := true
+
+
+func _script_step() -> void:
+	global_position = script_pos
+	velocity = Vector3.ZERO
+	var up := get_up()
+	_align_to_surface(up)
+	var h := tangent(script_face, up)
+	heading = h if h != Vector3.ZERO else any_tangent(up)
+	pose_speed = script_speed
+	pose_air = false
+	pose_duck = 0.0
+	pose_trick = &""
+
+
 func _update_physics(delta: float) -> void:
+	if scripted:
+		_script_step()
+		return
 	_invuln = maxf(_invuln - delta, 0.0)
 	buff_time = maxf(buff_time - delta, 0.0)
 	var up := get_up()
@@ -556,6 +581,8 @@ func teleport_to(pos: Vector3, new_heading: Vector3) -> void:
 # ---------------------------------------------------------------- health
 ## Returns true if it hurt. Brief invulnerability afterwards. At 0 hearts: faint().
 func take_damage(amount: int, from_pos: Vector3) -> bool:
+	if scripted:
+		return false
 	if _invuln > 0.0 or amount <= 0:
 		return false
 	health = maxi(health - amount, 0)
@@ -595,7 +622,10 @@ func faint() -> void:
 func _process(delta: float) -> void:
 	super(delta)
 	if model != null:
-		model.visible = _invuln <= 0.0 or int(_invuln * 14.0) % 2 == 0      # blink while safe-after-hit
+		if scripted:
+			model.visible = script_visible
+		else:
+			model.visible = _invuln <= 0.0 or int(_invuln * 14.0) % 2 == 0      # blink while safe-after-hit
 
 
 ## Eat a hot meal from the bag: one heart back and a speed boost for a minute. True if eaten.
