@@ -43,8 +43,29 @@ static func spot(bearing: Vector3, arc_m: float) -> Vector3:
 	return (Vector3.UP * cos(a) + bearing.normalized() * sin(a)).normalized() * R
 
 
+var _dark := Vector3(0.0, 0.0, -1.0)
+
+
+## Put the five mission beacons out on the lit side (skips any mission that already has one).
+func spawn_beacons() -> void:
+	var have := {}
+	for b in get_tree().get_nodes_in_group("beacons"):
+		have[b.mission] = true
+	var lit := -_dark
+	for id in Beacon.ORDER:
+		if have.has(id):
+			continue
+		var s: Array = Beacon.MISSIONS[id]["spot"]
+		var bearing := lit.rotated(Vector3.UP, float(s[0]))
+		var st := Station.create("beacon") as Beacon
+		st.mission = id
+		get_parent().add_child(st)
+		st.place_at(spot(bearing, float(s[1])), bearing)
+
+
 func spawn_defaults(sun_dir: Vector3) -> void:
 	var dark := Vector3(sun_dir.x, 0.0, sun_dir.z).normalized()       # the way the light travels
+	_dark = dark
 	var side := dark.cross(Vector3.UP).normalized()
 	var parent := get_parent()
 	var sites := [
@@ -59,6 +80,7 @@ func spawn_defaults(sun_dir: Vector3) -> void:
 			Drone.spawn(parent, Drone.Kind.HARVESTER, p)
 	Drone.spawn(parent, Drone.Kind.GUARD, spot(dark, 17.0))
 	Drone.spawn(parent, Drone.Kind.GUARD, spot(dark.rotated(Vector3.UP, -1.0), 24.0))
+	spawn_beacons()
 
 
 func save_key() -> String:
@@ -93,6 +115,7 @@ func load_data(d: Dictionary) -> void:
 		n.queue_free()
 	for n in get_tree().get_nodes_in_group("stations"):
 		n.remove_from_group("stations")
+		n.remove_from_group("beacons")
 		n.remove_from_group("floodlights")
 		n.queue_free()
 	if d.has("unlocked") and d["unlocked"] is Array:
@@ -113,6 +136,7 @@ func load_data(d: Dictionary) -> void:
 			var st := place_station(str(e["kind"]), pos, SaveGame.to_v3(e.get("facing"), Vector3.FORWARD))
 			if st != null and e.get("state") is Dictionary:
 				st.load_state(e["state"])
+	spawn_beacons()                      # saves from before the missions existed get fresh beacons
 	var drones: Variant = d.get("drones", [])
 	if drones is Array:
 		for e in drones:

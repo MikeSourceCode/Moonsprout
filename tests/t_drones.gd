@@ -33,6 +33,9 @@ func _run() -> void:
 	root.add_child(main)
 	current_scene = main
 	await _f(30)
+	for b in get_nodes_in_group("beacons"):          # keep the arena clear: these tests place drones by hand
+		b.remove_from_group("stations"); b.remove_from_group("beacons"); b.queue_free()
+	await _f(2)
 	if main.get("_shadow_wall") != null:
 		main._shadow_wall.queue_free(); main._shadow_wall = null
 	var lead: Astronaut = main.player

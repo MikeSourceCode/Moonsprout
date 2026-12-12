@@ -19,8 +19,8 @@ func _crew(id: StringName) -> Astronaut:
 	for a in main.crew:
 		if a.role.id == id: return a
 	return null
-func _stations() -> Array:
-	return get_nodes_in_group("stations")
+func _stations() -> Array:     # mission beacons are stations too; this test counts only the buildable ones
+	return get_nodes_in_group("stations").filter(func(s): return s.kind != "beacon")
 func _wipe_stations() -> void:
 	for s in _stations():
 		s.remove_from_group("stations"); s.remove_from_group("floodlights"); s.queue_free()

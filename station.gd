@@ -25,9 +25,11 @@ const RECIPES := {
 const PATHS := {
 	"lab": "res://stations/lab.gd", "galley": "res://stations/galley.gd",
 	"hydro_bed": "res://stations/hydro_bed.gd", "floodlight": "res://stations/floodlight.gd",
+	"beacon": "res://stations/beacon.gd",          # placed by the world (missions), not buildable
 }
 ## Who can do what, for the "only the X can do this" message.
-const SKILL_ROLE := {&"lab": "Scientist", &"botany": "Scientist", &"cook": "Explorer", &"build": "Engineer"}
+const SKILL_ROLE := {&"lab": "Scientist", &"botany": "Scientist", &"cook": "Explorer", &"build": "Engineer", &"repair": "Engineer",
+	&"scout": "Explorer", &"climb": "Explorer", &"experiment": "Scientist"}
 
 var kind := ""
 var moon_center := Vector3.ZERO

@@ -15,6 +15,8 @@ var _hearts: HeartBar
 var _bar_shown := 0.0
 var _skill_button: Button
 var _crew_label: Label
+var _mission_label: Label
+var _mission_clock := 0.0
 var _portrait: TextureRect
 var _prompt: Button
 var _near: Node3D
@@ -114,6 +116,15 @@ func _ready() -> void:
 	_crew_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(_crew_label)
 
+	# Mission tracker, top left under the hearts: the beacons and the gate.
+	_mission_label = Label.new()
+	_mission_label.position = Vector2(16.0, 134.0)
+	_mission_label.add_theme_font_size_override("font_size", 17)
+	_mission_label.add_theme_constant_override("outline_size", 5)
+	_mission_label.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 0.85))
+	_mission_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(_mission_label)
+
 	# Lander prompt, bottom centre. Also a button, so touch screens can use it.
 	_prompt = Button.new()
 	_prompt.text = "[E]  Open lander cargo bay"
@@ -207,6 +218,10 @@ func _process(delta: float) -> void:
 	_bar_shown = target if target > _bar_shown else lerpf(_bar_shown, target, 1.0 - exp(-8.0 * delta))
 	_jump_bar.value = _bar_shown
 	_hearts.health = player.health
+	_mission_clock -= delta
+	if _mission_clock <= 0.0:
+		_mission_clock = 0.5
+		_mission_label.text = mission_text()
 	_near = _nearest_interactable()
 	_prompt.visible = not inventory_panel.visible and _near != null
 	if _prompt.visible:
@@ -241,6 +256,20 @@ func _make_action_button(text: String, action: StringName, height := 100.0, font
 
 func _on_mode_changed(shoulder: bool) -> void:
 	_cam_button.text = "Camera: Over-the-shoulder" if shoulder else "Camera: Third-person"
+
+
+# ---------------------------------------------------------------- mission tracker
+func mission_text() -> String:
+	var lines: Array = ["MISSION: open the dark-side gate"]
+	var beacons := get_tree().get_nodes_in_group("beacons")
+	for id in Beacon.ORDER:
+		for b in beacons:
+			if b.mission == id:
+				lines.append("%s %s (%s)" % ["[x]" if b.fixed else "[ ]", b.display_name(), Station.SKILL_ROLE.get(b.use_skill(), "crew")])
+	var g := get_tree().get_first_node_in_group("dark_gate")
+	if g != null:
+		lines.append(g.status_text())
+	return "\n".join(lines)
 
 
 # ---------------------------------------------------------------- interacting (E)

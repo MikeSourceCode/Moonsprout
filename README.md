@@ -48,6 +48,21 @@ Small 3D lunar platformer prototype: astronauts on the moon, with farming and hy
 - To add a station: write `stations/<name>.gd` extending `Station`, add it to `Station.RECIPES` and `PATHS`.
 - Stations, blueprints and research points are saved by `world_state.gd`.
 
+## Missions and the dark-side gate (phase 6)
+Goal: open the gate in the shadow wall and walk into the dark.
+- Five broken **beacons** stand on the lit side (red beam, listed in the HUD under the hearts). Each needs a
+  crew role and supplies, and pays back salvage (`stations/beacon.gd`, table `MISSIONS`):
+  Relay mast (Engineer: struts, fasteners), Power cell array (Engineer: batteries, panel), Survey marker
+  (Explorer: a hot meal), Sample station (Scientist: sample container, glow crystal), Code receiver
+  (Scientist: ancient chip). Rare finds come from drones; hot meals from the galley.
+- The shadow wall is shown as a glowing curtain along the day/night line, with two pylons at the gate point
+  (`dark_gate.gd`). It opens for good when all five beacons are online AND two lit floodlights stand within
+  30 m of the gate point. Floodlights need the blueprint (lab research on a rare find), scrap, a panel and a
+  battery to build, and batteries to burn.
+- Once open, walking 6 m past the line completes the mission. Beacon and gate state are saved.
+- Saves from before the missions get fresh beacons when loaded.
+- Test: `tests/t_missions.gd` plays the whole chain.
+
 ## Character look: moulded toy plastic
 The crew are built like a toy minifigure, in code (`astronaut_model.gd`), with no photo textures:
 - glossy ABS-style plastic (clear-coat) on boxes with chamfered edges (`toy_mesh.gd`, `bevel_box`);

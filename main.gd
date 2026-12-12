@@ -253,6 +253,7 @@ func _spawn_lander() -> void:
 
 
 var world: WorldState
+var gate: DarkGate
 var build_mode: BuildMode
 
 func _spawn_world() -> void:
@@ -263,6 +264,10 @@ func _spawn_world() -> void:
 	build_mode = BuildMode.new()
 	build_mode.main_node = self
 	add_child(build_mode)
+	gate = DarkGate.new()
+	gate.name = "DarkGate"
+	gate.setup(_shadow_wall, -_sun.global_transform.basis.z, SHADOW_WALL_DISTANCE)
+	add_child(gate)
 
 
 func _spawn_camera() -> void:
