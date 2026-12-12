@@ -15,6 +15,10 @@ func _init() -> void:
 	tagline = "Builder & fixer - blowtorch"
 	accent = Color(0.2, 0.45, 0.95)         # blue suit trim
 	hair = Color(0.08, 0.08, 0.08)       # (art: 0.1, 0.3, 0.75)
+	hair_style = "bob"
+	eye_color = Color(0.2, 0.65, 0.4)
+	brow_slope = 0.6
+	mouth_down = 0.6
 	person = "Lena Kowalski"
 	skin = Color(1.0, 0.86, 0.8)
 	face_path = "res://art/faces/engineer.png"
@@ -71,7 +75,7 @@ func build_tool(model: AstronautModel) -> void:
 
 	# The hammer hangs on the hip: it is what build mode swings.
 	var steel := mat(Color(0.35, 0.37, 0.42), 0.4, 0.8)
-	box(model.body, Vector3(0.16, 0.18, 0.12), Vector3(0.33, 0.66, 0.0), mat(Color(0.45, 0.3, 0.15), 0.9))   # pouch
+	box(model.body, Vector3(0.16, 0.18, 0.12), Vector3(0.33, 0.66, 0.0), SuitTextures.apply(mat(Color(0.45, 0.3, 0.15), 0.9), "leather", 8.0))   # leather pouch
 	cyl(model.body, 0.025, 0.4, Vector3(0.38, 0.5, 0.05), mat(Color(0.6, 0.4, 0.22), 0.7))
 	box(model.body, Vector3(0.1, 0.09, 0.2), Vector3(0.38, 0.7, 0.05), steel)
 

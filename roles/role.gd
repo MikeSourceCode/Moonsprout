@@ -19,6 +19,10 @@ var accent := Color(0.2, 0.45, 0.95)    # suit trim colour
 var hair := Color(0.1, 0.1, 0.1)
 var person := ""                        # the character's name, shown in the HUD
 var skin := Color(1.0, 0.87, 0.75)      # head colour (matches the portrait)
+var hair_style := "short"               # "wavy", "bob" or "short" (hair_styles.gd)
+var eye_color := Color(0.3, 0.3, 0.35)  # printed-face iris colour
+var brow_slope := 0.6                   # 0 calm .. 1 stern
+var mouth_down := 0.5                   # 0 flat .. 1 frown
 var face_path := ""                     # portrait cropped for the face, art/faces/<role>.png
 var chest_path := ""                    # suit front, art/chests/<role>.png
 var tool_name := "Tool"                 # label of the on-screen skill button
@@ -55,6 +59,8 @@ static func mat(color: Color, rough := 0.6, metal := 0.0) -> StandardMaterial3D:
 	m.albedo_color = color
 	m.roughness = rough
 	m.metallic = metal
+	if metal >= 0.5:
+		SuitTextures.apply(m, "metal", 4.0)        # steel tools, tanks and fittings
 	return m
 
 

@@ -137,9 +137,9 @@ func _ready() -> void:
 	_probe.height = STAND_HEIGHT
 
 	# Character art is switched off for now (set USE_CHARACTER_ART to bring the portraits back).
-	var look := {}
+	var look := {"skin": role.skin, "hair_style": role.hair_style, "eye": role.eye_color,
+			"brow_slope": role.brow_slope, "mouth_down": role.mouth_down}
 	if USE_CHARACTER_ART:
-		look["skin"] = role.skin
 		if role.face_path != "" and ResourceLoader.exists(role.face_path):
 			look["face"] = load(role.face_path)
 		if role.chest_path != "" and ResourceLoader.exists(role.chest_path):

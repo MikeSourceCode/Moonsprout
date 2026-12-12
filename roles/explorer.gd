@@ -10,6 +10,10 @@ func _init() -> void:
 	tagline = "Generalist - climbing axe & rope"
 	accent = Color(1.0, 0.45, 0.1)          # orange suit
 	hair = Color(0.85, 0.35, 0.1)         # (art: 0.9, 0.48, 0.1)
+	hair_style = "wavy"
+	eye_color = Color(0.55, 0.58, 0.62)
+	brow_slope = 0.8
+	mouth_down = 0.4
 	person = "Yuki Tanaka"
 	skin = Color(0.99, 0.89, 0.79)
 	face_path = "res://art/faces/explorer.png"

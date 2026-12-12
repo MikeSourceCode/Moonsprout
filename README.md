@@ -48,12 +48,16 @@ Small 3D lunar platformer prototype: astronauts on the moon, with farming and hy
 - To add a station: write `stations/<name>.gd` extending `Station`, add it to `Station.RECIPES` and `PATHS`.
 - Stations, blueprints and research points are saved by `world_state.gd`.
 
-## Character art
-Currently switched off (`Astronaut.USE_CHARACTER_ART := false`), the characters use the plain minifigure look.
-`art/source/` holds the original portraits and full-body art. `art/faces/<role>.png` (head front) and
-`art/chests/<role>.png` (suit front) are crops of them, used by `astronaut_model.gd`. Each role names its
-person, skin tone and the two image paths (`roles/*.gd`). A missing image falls back to the plain
-minifigure. To swap a face, replace the PNG; to move a person to another role, edit those lines.
+## Character look: moulded toy plastic
+The crew are built like a toy minifigure, in code (`astronaut_model.gd`), with no photo textures:
+- glossy ABS-style plastic (clear-coat) on boxes with chamfered edges (`toy_mesh.gd`, `bevel_box`);
+- sculpted hair (`hair_styles.gd`): `wavy`, `bob`, `short`, chosen per role with `hair_style`;
+- a printed face on a curved strip over the head (`suit_prints.gd`, `face`): eye colour, brow slope and
+  mouth are per role (`eye_color`, `brow_slope`, `mouth_down` in `roles/*.gd`);
+- a raised chest control panel (printed screen and keys plus real buttons), collar ring, backpack tanks,
+  knee pads, elbow bands, shoulder mission patches and C-shaped clip hands.
+`suit_textures.gd` adds brushed metal to steel tools and leather to the engineer's pouch.
+The old portrait art is kept in `art/` and can be brought back with `Astronaut.USE_CHARACTER_ART := true`.
 
 ## Layout
 - Spawn is at the south end of the big platform, heading north (-Z).

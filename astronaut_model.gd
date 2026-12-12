@@ -47,16 +47,17 @@ var _air := 0.0
 var _duck := 0.0
 
 
-## `look` (all optional): "skin" Color for the head, "face" Texture2D portrait for the front of the
-## head, "chest" Texture2D for the front of the suit. Without them you get the plain yellow minifigure.
+## `look` (all optional): "skin" Color of the head, "hair_style" ("wavy", "bob", "short"), "eye" Color,
+## "brow_slope", "mouth_down" for the printed face, "face" / "chest" Texture2D for the old portrait art.
+## Everything is glossy moulded plastic with chamfered edges: sculpted hair, a printed face, a raised chest
+## control panel, a collar ring, knee pads, elbow bands and C-shaped clip hands.
 func build(accent: Color, hair: Color, look: Dictionary = {}) -> void:
-	var white := _mat(Color(0.93, 0.94, 0.96))
-	var gray := _mat(Color(0.62, 0.64, 0.68))
-	var light_gray := _mat(Color(0.78, 0.80, 0.83))
-	var dark := _mat(Color(0.22, 0.23, 0.26))
-	var yellow := _mat(Color(1.0, 0.82, 0.1))
-	var accent_m := _mat(accent)
-	var hair_m := _mat(hair, 0.45)
+	var white := _plastic(Color(0.93, 0.94, 0.96))
+	var gray := _plastic(Color(0.58, 0.60, 0.64))
+	var light_gray := _plastic(Color(0.78, 0.80, 0.83))
+	var accent_m := _plastic(accent)
+	var skin_m := _plastic(look.get("skin", Color(1.0, 0.82, 0.1)), 0.35)
+	var hair_m := _plastic(hair, 0.3)
 
 	body = Node3D.new()
 	body.name = "body"
@@ -64,8 +65,8 @@ func build(accent: Color, hair: Color, look: Dictionary = {}) -> void:
 
 	# Hips and legs
 	_box(body, Vector3(0.62, 0.14, 0.34), Vector3(0.0, 0.70, 0.0), gray)
-	leg_l = _make_leg(-0.15, white, dark, "leg_l")
-	leg_r = _make_leg(0.15, white, dark, "leg_r")
+	leg_l = _make_leg(-0.15, white, gray, "leg_l")
+	leg_r = _make_leg(0.15, white, gray, "leg_r")
 	knee_l = leg_l.get_node("knee") as Node3D
 	knee_r = leg_r.get_node("knee") as Node3D
 
@@ -85,43 +86,74 @@ func build(accent: Color, hair: Color, look: Dictionary = {}) -> void:
 		chest_mi.rotation_degrees = Vector3(0.0, 180.0, 0.0)
 		chest_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	else:
-		_box(upper, Vector3(0.30, 0.18, 0.02), Vector3(0.0, 0.38, -0.18), accent_m)     # chest panel
-	_box(upper, Vector3(0.50, 0.45, 0.20), Vector3(0.0, 0.34, 0.27), light_gray)    # backpack
-	_cyl(upper, 0.24, 0.05, Vector3(0.0, 0.65, 0.0), gray)                          # collar
-	_cyl(upper, 0.20, 0.30, Vector3(0.0, 0.77, 0.0), _mat(look["skin"]) if look.has("skin") else yellow)   # head
+		_chest_panel(accent, gray)
+	# Backpack with two little tanks
+	_box(upper, Vector3(0.50, 0.45, 0.20), Vector3(0.0, 0.34, 0.27), light_gray)
+	for sx in [-1.0, 1.0]:
+		_cyl(upper, 0.055, 0.34, Vector3(sx * 0.14, 0.34, 0.39), gray)
+		_cyl(upper, 0.045, 0.03, Vector3(sx * 0.14, 0.52, 0.39), accent_m)
 
-	# Hair: cap + fringe + back + sideburns
-	var cap := SphereMesh.new()
-	cap.radius = 0.23
-	cap.height = 0.46
-	var cap_mi := _mesh(upper, cap, Vector3(0.0, 0.93, 0.0), hair_m)
-	cap_mi.scale = Vector3(1.0, 0.55, 1.0)
-	_box(upper, Vector3(0.28, 0.05, 0.06), Vector3(0.0, 0.87, -0.215), hair_m)
-	_box(upper, Vector3(0.38, 0.22, 0.08), Vector3(0.0, 0.84, 0.19), hair_m)
-	_box(upper, Vector3(0.04, 0.16, 0.18), Vector3(-0.205, 0.84, 0.0), hair_m)
-	_box(upper, Vector3(0.04, 0.16, 0.18), Vector3(0.205, 0.84, 0.0), hair_m)
+	# Collar ring
+	_cyl(upper, 0.24, 0.05, Vector3(0.0, 0.645, 0.0), gray, Vector3.ZERO, 32)
+	var ring := TorusMesh.new()
+	ring.inner_radius = 0.20
+	ring.outer_radius = 0.275
+	ring.rings = 32
+	ring.ring_segments = 10
+	_mesh(upper, ring, Vector3(0.0, 0.67, 0.0), gray).scale = Vector3(1.0, 0.6, 1.0)
 
-	# Face (transparent quad with eyes + smile) in front of the head cylinder
-	var face := QuadMesh.new()
-	face.size = Vector2(0.30, 0.30) if look.has("face") else Vector2(0.26, 0.26)
-	var face_mi := _mesh(upper, face, Vector3(0.0, 0.77, -0.206), _face_material(look.get("face")))
-	face_mi.rotation_degrees = Vector3(0.0, 180.0, 0.0)
-	face_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# Head (skin-coloured moulded plastic) with a printed face
+	_cyl(upper, 0.20, 0.30, Vector3(0.0, 0.77, 0.0), skin_m, Vector3.ZERO, 48)
+	if look.has("face"):
+		var face := QuadMesh.new()
+		face.size = Vector2(0.30, 0.30)
+		var face_mi := _mesh(upper, face, Vector3(0.0, 0.77, -0.206), _face_material(look["face"]))
+		face_mi.rotation_degrees = Vector3(0.0, 180.0, 0.0)
+		face_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	else:
+		var brow_c := hair.darkened(0.35)
+		var tex := SuitPrints.face(look.get("eye", Color(0.3, 0.3, 0.35)), brow_c,
+				look.get("brow_slope", 0.6), look.get("mouth_down", 0.5))
+		var strip := _mesh(upper, ToyMesh.curved_strip(0.204, 0.115, 42.0), Vector3(0.0, 0.765, 0.0), _print_material(tex))
+		strip.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
-	# Helmet glass
+	# Sculpted hair
+	HairStyles.build(look.get("hair_style", "short"), upper, hair_m)
+
+	# Helmet glass: a faint bubble
 	var glass := SphereMesh.new()
-	glass.radius = 0.31
-	glass.height = 0.62
+	glass.radius = 0.32
+	glass.height = 0.64
+	glass.radial_segments = 48
+	glass.rings = 24
 	var glass_mat := StandardMaterial3D.new()
-	glass_mat.albedo_color = Color(0.75, 0.88, 1.0, 0.22)
+	glass_mat.albedo_color = Color(0.75, 0.88, 1.0, 0.13)
 	glass_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	glass_mat.roughness = 0.05
-	var glass_mi := _mesh(upper, glass, Vector3(0.0, 0.80, 0.0), glass_mat)
+	glass_mat.roughness = 0.02
+	glass_mat.metallic = 0.3
+	glass_mat.metallic_specular = 1.0
+	glass_mat.rim_enabled = true               # faint bright edge, like a curved visor
+	glass_mat.rim = 0.6
+	var glass_mi := _mesh(upper, glass, Vector3(0.0, 0.81, 0.0), glass_mat)
 	glass_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 	# Arms
-	arm_l = _make_arm(-0.40, white, yellow, accent_m, "arm_l")
-	arm_r = _make_arm(0.40, white, yellow, accent_m, "arm_r")
+	arm_l = _make_arm(-0.40, white, gray, accent_m, "arm_l")
+	arm_r = _make_arm(0.40, white, gray, accent_m, "arm_r")
+
+
+## The raised grey control panel on the chest, with the printed plate on its face and a few real
+## little buttons that stand proud of it.
+func _chest_panel(accent: Color, frame: Material) -> void:
+	_box(upper, Vector3(0.41, 0.35, 0.03), Vector3(0.0, 0.38, -0.185), frame)
+	var plate := QuadMesh.new()
+	plate.size = Vector2(0.38, 0.332)
+	var pm := _mesh(upper, plate, Vector3(0.0, 0.38, -0.2012), _print_material(SuitPrints.chest_panel(accent)))
+	pm.rotation_degrees = Vector3(0.0, 180.0, 0.0)
+	pm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# Two buttons that really stick out (yellow, and the accent colour)
+	_cyl(upper, 0.022, 0.02, Vector3(-0.0889, 0.449, -0.2105), _plastic(Color(1.0, 0.8, 0.1)), Vector3(90.0, 0.0, 0.0), 20)
+	_cyl(upper, 0.021, 0.02, Vector3(-0.059, 0.285, -0.2105), _plastic(accent.lightened(0.1)), Vector3(90.0, 0.0, 0.0), 20)
 
 
 ## speed_ratio: 0..1 (1 = full walk speed). Limb swing speed and size follow it.
@@ -188,7 +220,7 @@ func equip(new_tool: Node3D, tip: Node3D) -> void:
 		tool.queue_free()
 	tool = new_tool
 	tool_tip = tip
-	tool.position = Vector3(0.0, -0.52, 0.0)
+	tool.position = Vector3(0.0, -0.56, 0.0)
 	tool.rotation_degrees = Vector3(-100.0, 0.0, 0.0)
 	arm_r.add_child(tool)
 
@@ -253,7 +285,7 @@ func _pose_leg(leg: Node3D, knee: Node3D, phase: float) -> float:
 
 
 # ---------------------------------------------------------------- builders
-func _make_leg(x: float, suit: Material, boot: Material, leg_name: String) -> Node3D:
+func _make_leg(x: float, suit: Material, trim: Material, leg_name: String) -> Node3D:
 	var leg := Node3D.new()
 	leg.name = leg_name
 	leg.position = Vector3(x, HIP_Y, 0.0)
@@ -264,19 +296,53 @@ func _make_leg(x: float, suit: Material, boot: Material, leg_name: String) -> No
 	knee.position = Vector3(0.0, -UPPER, 0.0)
 	leg.add_child(knee)
 	_box(knee, Vector3(0.24, 0.20, 0.26), Vector3(0.0, -0.10, 0.0), suit)
-	_box(knee, Vector3(0.28, 0.12, 0.36), Vector3(0.0, -0.26, -0.04), boot)
+	_box(knee, Vector3(0.20, 0.17, 0.07), Vector3(0.0, 0.0, -0.15), trim)         # knee pad
+	_box(knee, Vector3(0.28, 0.12, 0.36), Vector3(0.0, -0.26, -0.04), trim)       # boot
 	return leg
 
 
-func _make_arm(x: float, suit: Material, glove: Material, pad: Material, arm_name: String) -> Node3D:
+func _make_arm(x: float, suit: Material, trim: Material, pad: Material, arm_name: String) -> Node3D:
 	var arm := Node3D.new()
 	arm.name = arm_name
 	arm.position = Vector3(x, 0.57, 0.0)
 	upper.add_child(arm)
+	var side := signf(x)
 	_box(arm, Vector3(0.16, 0.46, 0.18), Vector3(0.0, -0.23, 0.0), suit)
-	_box(arm, Vector3(0.20, 0.07, 0.22), Vector3(0.0, -0.01, 0.0), pad)
-	_cyl(arm, 0.07, 0.12, Vector3(0.0, -0.52, 0.0), glove, Vector3(0.0, 0.0, 90.0))
+	_box(arm, Vector3(0.20, 0.07, 0.22), Vector3(0.0, -0.01, 0.0), pad)           # shoulder cap
+	_box(arm, Vector3(0.18, 0.05, 0.20), Vector3(0.0, -0.26, 0.0), trim)          # elbow band
+	var patch := QuadMesh.new()
+	patch.size = Vector2(0.11, 0.11)
+	var pm := _mesh(arm, patch, Vector3(side * 0.0815, -0.12, 0.0), _print_material(SuitPrints.patch()))
+	pm.rotation_degrees = Vector3(0.0, 90.0 * side, 0.0)
+	pm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# C-shaped clip hand, open toward the front (-Z): a wrist, a back bar and two jaws
+	_cyl(arm, 0.05, 0.06, Vector3(0.0, -0.49, 0.0), trim, Vector3.ZERO, 20)
+	_box(arm, Vector3(0.08, 0.17, 0.035), Vector3(0.0, -0.56, 0.05), trim)
+	_box(arm, Vector3(0.08, 0.035, 0.13), Vector3(0.0, -0.51, -0.01), trim)
+	_box(arm, Vector3(0.08, 0.035, 0.13), Vector3(0.0, -0.61, -0.01), trim)
 	return arm
+
+
+## Glossy moulded plastic (ABS): smooth, with a clear-coat so highlights run along the chamfered edges.
+func _plastic(color: Color, rough := 0.28) -> StandardMaterial3D:
+	var m := _mat(color, rough)
+	m.clearcoat_enabled = true
+	m.clearcoat = 0.7
+	m.clearcoat_roughness = 0.12
+	return m
+
+
+## A printed decal: lit, alpha-blended, drawn just over the surface it sits on.
+func _print_material(tex: Texture2D) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_texture = tex
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.roughness = 0.3
+	m.clearcoat_enabled = true
+	m.clearcoat = 0.5
+	m.clearcoat_roughness = 0.15
+	return m
 
 
 func _mat(color: Color, rough := 0.6) -> StandardMaterial3D:
@@ -296,17 +362,15 @@ func _mesh(parent: Node3D, mesh: Mesh, pos: Vector3, mat: Material) -> MeshInsta
 
 
 func _box(parent: Node3D, size: Vector3, pos: Vector3, mat: Material) -> MeshInstance3D:
-	var m := BoxMesh.new()
-	m.size = size
-	return _mesh(parent, m, pos, mat)
+	return _mesh(parent, ToyMesh.bevel_box(size, 0.016), pos, mat)
 
 
-func _cyl(parent: Node3D, radius: float, height: float, pos: Vector3, mat: Material, rot_deg := Vector3.ZERO) -> MeshInstance3D:
+func _cyl(parent: Node3D, radius: float, height: float, pos: Vector3, mat: Material, rot_deg := Vector3.ZERO, segments := 24) -> MeshInstance3D:
 	var m := CylinderMesh.new()
 	m.top_radius = radius
 	m.bottom_radius = radius
 	m.height = height
-	m.radial_segments = 24
+	m.radial_segments = segments
 	m.rings = 1
 	var mi := _mesh(parent, m, pos, mat)
 	mi.rotation_degrees = rot_deg

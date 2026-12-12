@@ -13,6 +13,10 @@ func _init() -> void:
 	tagline = "Lab & botany - claw hand"
 	accent = Color(0.2, 0.75, 0.35)         # green suit trim
 	hair = Color(0.35, 0.2, 0.1)         # (art: 0.06, 0.06, 0.08)
+	hair_style = "short"
+	eye_color = Color(0.85, 0.55, 0.15)
+	brow_slope = 0.5
+	mouth_down = 0.0
 	person = "Rafael Ortega"
 	skin = Color(1.0, 0.87, 0.7)
 	face_path = "res://art/faces/scientist.png"
