@@ -127,7 +127,7 @@ func _ready() -> void:
 	# Mission tracker, top left under the hearts: the beacons and the gate.
 	_mission_label = Label.new()
 	_mission_label.position = Vector2(16.0, 134.0)
-	_mission_label.add_theme_font_size_override("font_size", 17)
+	_mission_label.add_theme_font_size_override("font_size", 20)
 	_mission_label.add_theme_constant_override("outline_size", 5)
 	_mission_label.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 0.85))
 	_mission_label.mouse_filter = Control.MOUSE_FILTER_IGNORE

@@ -15,6 +15,10 @@ const EXTEND_SPEED := 14.0         # m/s
 const RETRACT_SPEED := 9.0
 const CLOSE_TIME := 0.18
 const GRAB_RADIUS := 1.0           # around the head, along the ground
+const ASSIST_RADIUS := 1.6         # the same, once the claw has locked a target (aim assist)
+const ASSIST_RANGE := REACH + 1.5  # how far away a target can be and still be picked
+const ASSIST_CONE := 0.6           # radians either side of the facing (about 34 degrees)
+const ASSIST_TURN := 6.0           # rad/s the arm may swing toward a moving target in flight
 const HOME_LEN := 0.35             # length of the folded arm
 
 var phase := Phase.IDLE
@@ -27,6 +31,7 @@ var _prongs: Array[Node3D] = []
 var _user: Astronaut
 var _dir := Vector3.FORWARD
 var _grabbed: Node3D
+var _locked: Node3D                # the target the aim assist chose on firing
 var _t := 0.0
 
 
@@ -78,6 +83,10 @@ func fire(user: Astronaut) -> void:
 	if _dir == Vector3.ZERO:
 		_dir = SphereWalker.any_tangent(up)
 	_grabbed = null
+	_locked = pick_assist_target(user, _dir) if GameSettings.aim_assist else null
+	if _locked != null:
+		_dir = _aim_at(_locked, user, _dir)
+		user.heading = _dir                  # the whole astronaut turns to the target, so the arm visibly points at it
 	phase = Phase.EXTEND
 	user.model.set_holding(true, 0.17)
 	Sfx.play("claw_launch", user, _head.global_position, -2.0)
@@ -93,6 +102,7 @@ func _physics_process(delta: float) -> void:
 		Phase.EXTEND:
 			length = minf(length + EXTEND_SPEED * delta, REACH)
 			open = minf(open + delta * 8.0, 1.0)
+			_steer(delta)
 			_apply()
 			var target := _find_target()
 			if target != null or length >= REACH:
@@ -120,6 +130,59 @@ func _physics_process(delta: float) -> void:
 					_user.model.set_holding(false)
 
 
+## Aim assist: the best thing in front of the user. Scored by how far off the facing it is and how far away
+## it is, so the closest thing near the crosshair wins. Loose items count, and so do drones.
+static func pick_assist_target(user: Astronaut, facing: Vector3) -> Node3D:
+	var up := user.get_up()
+	var best: Node3D = null
+	var best_score := INF
+	var cands: Array = []
+	cands.append_array(user.get_tree().get_nodes_in_group("pickups"))
+	cands.append_array(user.get_tree().get_nodes_in_group("hittable"))
+	for c in cands:
+		if not (c is Node3D) or not is_instance_valid(c) or c == user or c.is_queued_for_deletion():
+			continue
+		var to: Vector3 = (c as Node3D).global_position - user.global_position
+		if absf(to.dot(up)) > 2.5:
+			continue
+		var flat := to - up * to.dot(up)
+		var dist := flat.length()
+		if dist < 0.3 or dist > ASSIST_RANGE:
+			continue
+		var ang := facing.angle_to(flat)
+		if ang > ASSIST_CONE:
+			continue
+		var score := ang * 3.0 + dist * 0.25
+		if score < best_score:
+			best_score = score
+			best = c
+	return best
+
+
+## Flat direction from the user to a node, along the surface.
+static func _aim_at(node: Node3D, user: Astronaut, fallback: Vector3) -> Vector3:
+	var up := user.get_up()
+	var to := node.global_position - user.global_position
+	var flat := to - up * to.dot(up)
+	return flat.normalized() if flat.length() > 0.05 else fallback
+
+
+## While the claw is out, swing it toward a locked target that moves (a drone dodging about).
+func _steer(delta: float) -> void:
+	if _locked == null or not is_instance_valid(_locked) or _locked.is_queued_for_deletion() or _user == null:
+		_locked = null
+		return
+	var want := _aim_at(_locked, _user, _dir)
+	var ang := _dir.angle_to(want)
+	if ang < 0.0001:
+		return
+	var axis := _dir.cross(want)
+	if axis.length() < 0.0001:
+		return
+	_dir = _dir.rotated(axis.normalized(), minf(ang, ASSIST_TURN * delta)).normalized()
+	_user.heading = _dir
+
+
 ## Cable length and claw opening onto the meshes.
 func _apply() -> void:
 	_cable.scale = Vector3(1.0, length, 1.0)
@@ -136,7 +199,7 @@ func _find_target() -> Node3D:
 	var up := _user.get_up()
 	var spot := _user.global_position + _dir * length
 	var best: Node3D = null
-	var bd := GRAB_RADIUS
+	var bd := ASSIST_RADIUS if _locked != null else GRAB_RADIUS
 	for p in get_tree().get_nodes_in_group("pickups"):
 		var d := _flat_dist(p.global_position, spot, up)
 		if d < bd and absf((p.global_position - spot).dot(up)) < 2.0:

@@ -299,19 +299,19 @@ func _build_overlay() -> void:
 	_title.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_title.add_theme_font_size_override("font_size", 140)
-	_title.add_theme_constant_override("outline_size", 10)
+	_title.add_theme_font_size_override("font_size", _unscaled(140))
+	_title.add_theme_constant_override("outline_size", _unscaled(10))
 	_title.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 0.8))
 	_title.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_layer.add_child(_title)
 	_tag = Label.new()
 	_tag.text = StageDef.current_def()["tagline"]
 	_tag.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_tag.offset_top = 130.0                      # just under the name
+	_tag.offset_top = 130.0 / maxf(get_tree().root.content_scale_factor, 0.01)                      # just under the name
 	_tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_tag.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_tag.add_theme_font_size_override("font_size", 28)
-	_tag.add_theme_constant_override("outline_size", 6)
+	_tag.add_theme_font_size_override("font_size", _unscaled(28))
+	_tag.add_theme_constant_override("outline_size", _unscaled(6))
 	_tag.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 0.8))
 	_tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_layer.add_child(_tag)
@@ -366,3 +366,8 @@ func _build_dust() -> void:
 	blob.material = m
 	_dust.mesh = blob
 	add_child(_dust)
+
+
+## The landing title is sized in real screen pixels, so the interface scale setting never changes how it looks.
+func _unscaled(px: int) -> int:
+	return maxi(1, roundi(float(px) / maxf(get_tree().root.content_scale_factor, 0.01)))

@@ -52,6 +52,17 @@ and back when you touch the keyboard or mouse. The full list is also in the paus
 - Rumble on damage, ground pound, building, repairing a beacon and the gate opening.
 - Tests: `tests/t_gamepad.gd`.
 
+## Display, aim assist and dropping items
+- **Text and menu size:** Settings > Display. Window size presets (1280x720 up to 2560x1440), fullscreen, and a
+  text size of Auto (follows the window height, 100% at 720p, 150% at 1080p) or 100% to 200%. It sets the window's
+  `content_scale_factor`, so every menu and HUD label scales. The default font is 20 px (`ui_theme.tres`).
+  The landing title is sized in real pixels (`Intro._unscaled`), so this setting never changes it.
+- **Aim assist** (Settings > Controller, on by default): the claw hand locks the nearest item or drone inside a
+  ~34 degree cone and 6 m, turns the astronaut toward it, steers toward drones that dodge, and grabs in a wider
+  radius. `ClawTool.pick_assist_target`.
+- **Drop:** in a bag, G, middle-click or R3 drops the whole stack in front of the owner (beside the lander for the
+  ship cargo). Dropped items can't be picked up again for 4 s (`Pickup.drop_lock`). Tests: `tests/t_extras.gd`.
+
 ## Drones, loot and health
 - `drone.gd`: **harvesters** (small, harmless, work around a site, run when you get close) and **guards**
   (bulky, red pennant with a ring of yellow dots, patrol, chase the LEAD at 4.5 m/s from 14 m, give up at 22 m,

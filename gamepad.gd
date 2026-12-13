@@ -49,6 +49,7 @@ const CONTROLS := [
 	["Choose station / place it", "[ ]  /  Enter", "D-pad Left, Right  /  Y"],
 	["Inventory: pick up / put down", "Click", "A"],
 	["Inventory: send across / split", "Shift+click / right-click", "Y / L3"],
+	["Inventory: drop the stack on the ground", "G / middle-click", "R3"],
 	["Take off (mission done, at the lander)", "T", "Back (View)"],
 	["Pause menu", "Esc", "Start"],
 	["Quick save / load", "F5 / F9", "Back+A / Back+B"],
@@ -60,7 +61,7 @@ static var using_pad := false
 
 ## Add the controller events to the input actions. Safe to call more than once.
 static func register_actions() -> void:
-	for a in ["look_left", "look_right", "look_up", "look_down", "pause", "inv_quick", "inv_split"]:
+	for a in ["look_left", "look_right", "look_up", "look_down", "pause", "inv_quick", "inv_split", "inv_drop"]:
 		if not InputMap.has_action(a):
 			InputMap.add_action(a)
 	# Left stick: move.
@@ -82,6 +83,7 @@ static func register_actions() -> void:
 	_btn("skill", JOY_BUTTON_X)                      # X and RT both use the skill; hold to repeat
 	_btn("inventory", JOY_BUTTON_LEFT_STICK)         # L3 opens the bag and, inside it, splits a stack
 	_btn("inv_split", JOY_BUTTON_LEFT_STICK)
+	_btn("inv_drop", JOY_BUTTON_RIGHT_STICK)          # R3 inside the bag drops the stack (it is the camera toggle outside)
 	# Shoulders, triggers, stick clicks.
 	_btn("switch_character_prev", JOY_BUTTON_LEFT_SHOULDER)       # LB / RB step through the crew (Shift+Tab / Tab)
 	_btn("switch_character", JOY_BUTTON_RIGHT_SHOULDER)
@@ -98,6 +100,7 @@ static func register_actions() -> void:
 	_btn("pause", JOY_BUTTON_START)
 	_key("inv_quick", KEY_X)
 	_key("inv_split", KEY_Z)
+	_key("inv_drop", KEY_G)
 	# Menus: make sure A accepts and B goes back (Godot's own defaults, added only if missing).
 	_btn("ui_accept", JOY_BUTTON_A)
 	_btn("ui_cancel", JOY_BUTTON_B)

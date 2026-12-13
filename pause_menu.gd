@@ -24,6 +24,10 @@ var _dead_label: Label
 var _dead_slider: HSlider
 var _invert_check: CheckButton
 var _vibe_check: CheckButton
+var _aim_check: CheckButton
+var _res_option: OptionButton
+var _scale_option: OptionButton
+var _full_check: CheckButton
 
 
 func _ready() -> void:
@@ -52,6 +56,7 @@ func _ready() -> void:
 	_pages["main"] = _build_main_page()
 	_pages["slots"] = _build_slots_page()
 	_pages["settings"] = _build_settings_page()
+	_pages["display"] = _build_display_page()
 	_pages["controller"] = _build_controller_page()
 	_pages["controls"] = _build_controls_page()
 	for page_name in _pages:
@@ -96,7 +101,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _parent_page() -> String:
-	return "settings" if _page == "controller" else "main"
+	return "settings" if _page == "controller" or _page == "display" else "main"
 
 
 # ---------------------------------------------------------------- pages
@@ -106,7 +111,7 @@ func _show_page(page_name: String) -> void:
 		(_pages[k] as Control).visible = (k == page_name)
 	if page_name == "slots":
 		_refresh_slots()
-	elif page_name == "settings" or page_name == "controller":
+	elif page_name == "settings" or page_name == "controller" or page_name == "display":
 		_refresh_settings()
 	# keyboard users: focus the first button of the page
 	var first := _first_button(_pages[page_name])
@@ -197,10 +202,54 @@ func _build_settings_page() -> Control:
 	_music_slider.value_changed.connect(_on_music_volume_changed)
 	box.add_child(_music_slider)
 
+	box.add_child(_button("Display: window and text size", _show_page.bind("display")))
 	box.add_child(_button("Controller settings", _show_page.bind("controller")))
 	box.add_child(_button("Back", func() -> void:
 		GameSettings.save_settings()
 		_show_page("main")))
+	return box
+
+
+func _build_display_page() -> Control:
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 12)
+	box.add_child(_title("Display"))
+	var l1 := Label.new()
+	l1.text = "Window size"
+	box.add_child(l1)
+	_res_option = OptionButton.new()
+	_res_option.add_item("Keep current", 0)
+	for i in GameSettings.RESOLUTIONS.size():
+		var r: Vector2i = GameSettings.RESOLUTIONS[i]
+		_res_option.add_item("%d x %d" % [r.x, r.y], i + 1)
+	_res_option.item_selected.connect(func(idx: int) -> void:
+		if idx > 0:
+			GameSettings.set_window_size(GameSettings.RESOLUTIONS[idx - 1])
+			GameSettings.save_settings()
+			_refresh_settings())
+	box.add_child(_res_option)
+	_full_check = _make_check("Fullscreen", func(on: bool) -> void:
+		GameSettings.set_fullscreen(on)
+		GameSettings.save_settings())
+	box.add_child(_full_check)
+	var l2 := Label.new()
+	l2.text = "Text and menu size"
+	box.add_child(l2)
+	_scale_option = OptionButton.new()
+	for i in GameSettings.UI_SCALES.size():
+		var v: float = GameSettings.UI_SCALES[i]
+		_scale_option.add_item("Auto (follows the window)" if v <= 0.0 else "%d%%" % roundi(v * 100.0), i)
+	_scale_option.item_selected.connect(func(idx: int) -> void:
+		GameSettings.set_ui_scale(GameSettings.UI_SCALES[idx])
+		GameSettings.save_settings())
+	box.add_child(_scale_option)
+	var note := Label.new()
+	note.text = "The landing title is not affected by the text size."
+	note.modulate = Color(1.0, 1.0, 1.0, 0.6)
+	box.add_child(note)
+	box.add_child(_button("Back", func() -> void:
+		GameSettings.save_settings()
+		_show_page("settings")))
 	return box
 
 
@@ -232,6 +281,10 @@ func _build_controller_page() -> Control:
 		if on:
 			Gamepad.rumble(0.5, 0.5, 0.25))
 	box.add_child(_vibe_check)
+	_aim_check = _make_check("Aim assist (claw hand locks on)", func(on: bool) -> void:
+		GameSettings.set_aim_assist(on)
+		GameSettings.save_settings())
+	box.add_child(_aim_check)
 	box.add_child(_button("Controls list", _show_page.bind("controls")))
 	box.add_child(_button("Back", func() -> void:
 		GameSettings.save_settings()
@@ -256,7 +309,7 @@ func _build_controls_page() -> Control:
 		for cell in row:
 			var l := Label.new()
 			l.text = cell
-			l.add_theme_font_size_override("font_size", 15)
+			l.add_theme_font_size_override("font_size", 18)
 			grid.add_child(l)
 	box.add_child(grid)
 	var gap := Control.new()
@@ -295,6 +348,14 @@ func _refresh_settings() -> void:
 	_dead_slider.set_value_no_signal(roundf(GameSettings.stick_deadzone * 100.0))
 	_invert_check.set_pressed_no_signal(GameSettings.invert_y)
 	_vibe_check.set_pressed_no_signal(GameSettings.vibration)
+	_aim_check.set_pressed_no_signal(GameSettings.aim_assist)
+	_full_check.set_pressed_no_signal(GameSettings.fullscreen)
+	var sel := 0
+	for i in GameSettings.RESOLUTIONS.size():
+		if GameSettings.RESOLUTIONS[i] == GameSettings.window_size and not GameSettings.fullscreen:
+			sel = i + 1
+	_res_option.select(sel)
+	_scale_option.select(maxi(0, GameSettings.UI_SCALES.find(GameSettings.ui_scale)))
 	_look_label.text = "Look sensitivity: %d%%" % int(_look_slider.value)
 	_dead_label.text = "Stick dead zone: %d%%" % int(_dead_slider.value)
 

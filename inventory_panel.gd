@@ -112,6 +112,40 @@ func quick_move(inv: Inventory, index: int) -> int:
 	return n
 
 
+## Drop a stack on the ground beside whoever owns the bag (beside the lander for the ship's cargo).
+## Returns the Pickup, or null when the slot is empty. It cannot be picked up again for a few seconds.
+func drop(inv: Inventory, index: int) -> Pickup:
+	held = {}
+	if inv.is_slot_empty(index):
+		return null
+	var owner_a: Astronaut = null
+	for a in crew:
+		if a.inventory == inv:
+			owner_a = a
+	if owner_a == null and inv != ship:
+		owner_a = lead
+	var parent: Node = (lead if lead != null else owner_a).get_parent()
+	var spot: Vector3
+	if inv == ship and lead != null:
+		var lander_node: Node3D = null
+		for l in lead.get_tree().get_nodes_in_group("lander"):
+			lander_node = l
+		var base: Vector3 = lander_node.global_position if lander_node != null else lead.global_position
+		var up := base.normalized()
+		var side := SphereWalker.any_tangent(up).cross(up)
+		spot = (base + side * 4.5 + SphereWalker.any_tangent(up) * randf_range(-1.5, 1.5)).normalized() * 60.35
+	else:
+		var up2 := owner_a.get_up()
+		var ahead := owner_a.heading * 2.4 + owner_a.heading.cross(up2) * randf_range(-0.8, 0.8)
+		spot = (owner_a.global_position + ahead).normalized() * 60.35
+	var got := inv.take_slot(index)
+	var p := Pickup.spawn(parent, str(got["id"]), int(got["count"]), spot)
+	p.drop_lock = 4.0
+	Sfx.play("pickup", p, p.global_position, -6.0, 0.8, 0.0)
+	_refresh()
+	return p
+
+
 func split(inv: Inventory, index: int) -> bool:
 	held = {}
 	var ok := inv.split_half(index)
@@ -190,14 +224,14 @@ func _rebuild(title: String) -> void:
 
 	_hint = Label.new()
 	if ship != null:
-		_hint.text = "Drag or click to move  |  Shift+click: send to ship/bag  |  Right-click: split  |  Esc or E: close"
+		_hint.text = "Drag or click to move  |  Shift+click: send to ship/bag  |  Right-click: split  |  G: drop  |  Esc or E: close"
 		if Gamepad.using_pad:
-			_hint.text = "D-pad: choose  |  A: pick up / put down  |  Y: send to ship/bag  |  L3: split  |  B: close"
+			_hint.text = "D-pad: choose  |  A: pick up / put down  |  Y: send  |  L3: split  |  R3: drop  |  B: close"
 	else:
-		_hint.text = "Drag or click to move  |  Right-click: split  |  Esc or I: close"
+		_hint.text = "Drag or click to move  |  Right-click: split  |  G: drop  |  Esc or I: close"
 		if Gamepad.using_pad:
-			_hint.text = "D-pad: choose  |  A: pick up / put down  |  L3: split  |  B: close"
-	_hint.add_theme_font_size_override("font_size", 13)
+			_hint.text = "D-pad: choose  |  A: pick up / put down  |  L3: split  |  R3: drop  |  B: close"
+	_hint.add_theme_font_size_override("font_size", 16)
 	_hint.modulate = Color(1, 1, 1, 0.7)
 	col.add_child(_hint)
 
@@ -215,7 +249,7 @@ func _make_card(a: Astronaut) -> Control:
 	info.add_child(name_l)
 	var tool_l := Label.new()
 	tool_l.text = "%s, %s" % [a.role.title, a.role.tool_name.capitalize()]
-	tool_l.add_theme_font_size_override("font_size", 13)
+	tool_l.add_theme_font_size_override("font_size", 16)
 	info.add_child(tool_l)
 	row.add_child(info)
 	row.add_child(_make_grid(a.inventory))
@@ -290,11 +324,18 @@ class InventorySlot extends Control:
 			panel.split(inv, index)
 			accept_event()
 			return
+		if event.is_action_pressed("inv_drop"):
+			panel.drop(inv, index)
+			accept_event()
+			return
 		var mb := event as InputEventMouseButton
 		if mb == null or not mb.pressed:
 			return
 		if mb.button_index == MOUSE_BUTTON_RIGHT:
 			panel.split(inv, index)
+			accept_event()
+		elif mb.button_index == MOUSE_BUTTON_MIDDLE:
+			panel.drop(inv, index)
 			accept_event()
 
 	# Left button is handled on release so that it never fights with starting a drag.

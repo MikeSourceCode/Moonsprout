@@ -9,6 +9,7 @@ const GRACE := 0.5                   # seconds before it can be picked up (so lo
 var item_id := "scrap"
 var count := 1
 var moon_center := Vector3.ZERO
+var drop_lock := 0.0                 # seconds nobody may pick it up (a dropped item must not jump straight back)
 
 var _mesh: MeshInstance3D
 var _t := 0.0
@@ -49,10 +50,11 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	_t += delta
 	_age += delta
+	drop_lock = maxf(drop_lock - delta, 0.0)
 	_full_msg = maxf(_full_msg - delta, 0.0)
 	_mesh.position.y = 0.4 + 0.08 * sin(_t * 3.0)
 	_mesh.rotation.y = _t * 1.5
-	if _age < GRACE:
+	if _age < GRACE or drop_lock > 0.0:
 		return
 	for a in get_tree().get_nodes_in_group("astronauts"):
 		if a.global_position.distance_to(global_position) <= COLLECT_RADIUS:

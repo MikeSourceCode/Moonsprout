@@ -200,7 +200,7 @@ func _build_ui() -> void:
 	_panel.add_child(col)
 	var title := Label.new()
 	title.text = "BUILD MODE    [ ] choose   Enter place   B leave"
-	title.add_theme_font_size_override("font_size", 16)
+	title.add_theme_font_size_override("font_size", 19)
 	title.add_theme_color_override("font_color", Color(0.4, 0.7, 1.0))
 	col.add_child(title)
 	var row := HBoxContainer.new()
@@ -214,7 +214,7 @@ func _build_ui() -> void:
 		row.add_child(b)
 		_rows.append(b)
 	_info = Label.new()
-	_info.add_theme_font_size_override("font_size", 14)
+	_info.add_theme_font_size_override("font_size", 17)
 	_info.custom_minimum_size = Vector2(460.0, 40.0)
 	_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	col.add_child(_info)

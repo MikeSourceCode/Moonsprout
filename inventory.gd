@@ -122,6 +122,18 @@ func clear() -> void:
 	changed.emit()
 
 
+## Take up to `n` (all when n < 0) out of one slot and return what came out: {id, count}, or {} if empty.
+func take_slot(i: int, n := -1) -> Dictionary:
+	if not _valid(i) or is_slot_empty(i):
+		return {}
+	var s: Dictionary = slots[i]
+	var got := int(s["count"]) if n < 0 else mini(n, int(s["count"]))
+	var id: String = s["id"]
+	_take(i, got)
+	changed.emit()
+	return {"id": id, "count": got}
+
+
 func _take(i: int, n: int) -> void:
 	var s: Dictionary = slots[i]
 	s["count"] = int(s["count"]) - n
