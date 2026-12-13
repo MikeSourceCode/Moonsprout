@@ -12,6 +12,13 @@ uniform vec3 light_soil : source_color = vec3(0.60, 0.59, 0.56);
 uniform vec3 dark_soil : source_color = vec3(0.34, 0.33, 0.32);
 uniform float crater_strength : hint_range(0.0, 3.0) = 1.0;
 uniform float grain_strength : hint_range(0.0, 3.0) = 1.0;
+uniform float pebble_strength : hint_range(0.0, 4.0) = 1.0;
+// Other planets (see stage_def.gd). All zero = the plain moon.
+uniform float rugged : hint_range(0.0, 3.0) = 0.0;      // ridges and dunes, big and small
+uniform float ripple : hint_range(0.0, 3.0) = 0.0;      // wind ripples in the sand
+uniform float sparkle : hint_range(0.0, 2.0) = 0.0;     // glints in the ground
+uniform vec3 sparkle_color : source_color = vec3(1.0, 0.8, 1.0);
+uniform float ice : hint_range(0.0, 1.0) = 0.0;         // glossy, cracked
 
 varying vec3 world_pos;
 varying vec3 world_nrm;
@@ -157,7 +164,7 @@ void pebble_layer(vec2 p, float fp, float cell, float seed, inout vec2 grad, ino
 
 // Evaluate the moon surface in local tangent space of the given 2D coordinate plane (XY, XZ, or YZ).
 // Returns (normal in plane coords, albedo).
-void moon_surface_2d(vec2 p, float fp, float crater_k, float grain_k, vec3 soil_a, vec3 soil_b, out vec2 n_plane, out vec3 albedo) {
+void moon_surface_2d(vec2 p, float fp, float crater_k, float pebble_k, float grain_k, vec3 soil_a, vec3 soil_b, out vec2 n_plane, out vec3 albedo) {
 	vec2 grad = vec2(0.0);
 	float shade = 0.0;
 	crater_layer(p, fp, 20.0, 0.22, 0.40, 0.60, 1.0, 0.18, grad, shade);
@@ -165,8 +172,12 @@ void moon_surface_2d(vec2 p, float fp, float crater_k, float grain_k, vec3 soil_
 	crater_layer(p, fp, 3.0, 0.13, 0.35, 0.55, 3.0, 0.20, grad, shade);
 	crater_layer(p, fp, 0.9, 0.15, 0.40, 0.60, 4.0, 0.18, grad, shade);
 	crater_layer(p, fp, 0.3, 0.15, 0.40, 0.50, 5.0, 0.18, grad, shade);
-	pebble_layer(p, fp, 0.4, 6.0, grad, shade);
 	grad *= crater_k;
+	vec2 grad_p = vec2(0.0);
+	float shade_p = 0.0;
+	pebble_layer(p, fp, 0.4, 6.0, grad_p, shade_p);
+	grad += pebble_k * grad_p;
+	shade += shade_p * pebble_k / max(crater_k, 0.001);
 	grad += grain_k * grain_grad(p, fp);
 	n_plane = normalize(vec2(-grad.x, -grad.y));  // in the 2D plane coords
 
@@ -179,20 +190,20 @@ void moon_surface_2d(vec2 p, float fp, float crater_k, float grain_k, vec3 soil_
 
 // Triplanar projection: evaluate the 2D pattern on the three axis planes (XY, XZ, YZ),
 // then blend the three normals and albedos by the absolute geometric normal components.
-void moon_surface_triplanar(vec3 p, float fp, float crater_k, float grain_k, vec3 soil_a, vec3 soil_b, out vec3 n_world, out vec3 albedo) {
+void moon_surface_triplanar(vec3 p, float fp, float crater_k, float pebble_k, float grain_k, vec3 soil_a, vec3 soil_b, out vec3 n_world, out vec3 albedo) {
 	// XY plane (Z normal)
 	vec2 n_xy; vec3 a_xy;
-	moon_surface_2d(p.xy, fp, crater_k, grain_k, soil_a, soil_b, n_xy, a_xy);
+	moon_surface_2d(p.xy, fp, crater_k, pebble_k, grain_k, soil_a, soil_b, n_xy, a_xy);
 	vec3 n1 = vec3(n_xy.x, n_xy.y, 1.0);
 	
 	// XZ plane (Y normal) - the original ground plane
 	vec2 n_xz; vec3 a_xz;
-	moon_surface_2d(p.xz, fp, crater_k, grain_k, soil_a, soil_b, n_xz, a_xz);
+	moon_surface_2d(p.xz, fp, crater_k, pebble_k, grain_k, soil_a, soil_b, n_xz, a_xz);
 	vec3 n2 = vec3(n_xz.x, 1.0, n_xz.y);
 	
 	// YZ plane (X normal)
 	vec2 n_yz; vec3 a_yz;
-	moon_surface_2d(p.yz, fp, crater_k, grain_k, soil_a, soil_b, n_yz, a_yz);
+	moon_surface_2d(p.yz, fp, crater_k, pebble_k, grain_k, soil_a, soil_b, n_yz, a_yz);
 	vec3 n3 = vec3(1.0, n_yz.x, n_yz.y);
 	
 	// Blend by absolute normal components (classic triplanar)
@@ -205,14 +216,82 @@ void moon_surface_triplanar(vec3 p, float fp, float crater_k, float grain_k, vec
 }
 // ---- END SHARED ----
 
+// ---- other planets: ridged relief, sand ripples, glints, ice ----
+// Gradient of a ridged fractal (sharp crests, soft valleys) in a 2D plane. wl = base wavelength (m).
+vec2 ridged_grad(vec2 p, float fp) {
+	vec2 g = vec2(0.0);
+	float wl = 9.0;
+	float amp = 1.6;
+	mat2 turn = mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8));
+	mat2 rot = mat2(vec2(1.0, 0.0), vec2(0.0, 1.0));
+	for (int k = 0; k < 4; k++) {
+		float fade = smoothstep(1.5 * fp, 5.0 * fp, wl * 0.5);
+		if (fade <= 0.0) {
+			break;
+		}
+		vec3 n = vnoise_d(rot * p / wl + float(k) * 11.7);
+		float s = sign(n.x - 0.5);
+		g += fade * amp * (-s * 2.0) * (n.yz * rot) / wl;
+		rot = turn * rot;
+		wl *= 0.38;
+		amp *= 0.55;
+	}
+	return g;
+}
+
+// World-space push on the normal from ridged relief, blended over the three planes like the soil.
+vec3 rugged_push(vec3 p, float fp) {
+	vec3 w = abs(world_nrm);
+	w /= (w.x + w.y + w.z);
+	vec2 a = ridged_grad(p.xy, fp);
+	vec2 b = ridged_grad(p.xz, fp);
+	vec2 c = ridged_grad(p.yz, fp);
+	return w.z * vec3(-a.x, -a.y, 0.0) + w.y * vec3(-b.x, 0.0, -b.y) + w.x * vec3(0.0, -c.x, -c.y);
+}
+
+// Long wind ripples, bent by a slow noise so they never look ruled.
+vec3 ripple_push(vec3 p, float fp) {
+	vec3 dir = normalize(vec3(0.62, 0.25, 0.74));
+	float warp = vnoise(p.xz * 0.12 + p.y * 0.09) * 5.0 + vnoise(p.xy * 0.4) * 0.9;
+	float k = 2.6;
+	float fade = smoothstep(1.0 * fp, 4.0 * fp, 0.6);
+	float ph = k * (dot(p, dir) + warp);
+	vec3 g = dir * cos(ph) * 0.12 * k * 0.5 * fade;
+	return -(g - world_nrm * dot(g, world_nrm));
+}
+
 void fragment() {
 	vec3 p = world_pos;
 	float fp = max(length(fwidth(p)), 0.0005);
 	vec3 n;
 	vec3 col;
-	moon_surface_triplanar(p, fp, crater_strength, grain_strength, light_soil, dark_soil, n, col);
+	moon_surface_triplanar(p, fp, crater_strength, pebble_strength, grain_strength, light_soil, dark_soil, n, col);
+	if (rugged > 0.0) {
+		n += rugged * 0.32 * rugged_push(p, fp);
+	}
+	if (ripple > 0.0) {
+		n += ripple * ripple_push(p, fp);
+	}
+	n = normalize(n);
+	float gloss = 0.0;
+	if (ice > 0.0) {
+		float c = (vnoise(p.xy * 0.55) + vnoise(p.yz * 0.55) + vnoise(p.xz * 0.55)) / 3.0;
+		float vein = 1.0 - smoothstep(0.0, 0.035, abs(c - 0.5));
+		float c2 = (vnoise(p.xy * 1.9 + 4.0) + vnoise(p.yz * 1.9 + 4.0) + vnoise(p.xz * 1.9 + 4.0)) / 3.0;
+		float vein2 = 1.0 - smoothstep(0.0, 0.03, abs(c2 - 0.5));
+		col = mix(col, vec3(0.88, 0.96, 1.0), 0.45 * vein * ice);          // frost lines
+		col = mix(col, vec3(0.10, 0.22, 0.45), 0.35 * vein2 * ice);         // deep cracks
+		gloss = ice;
+	}
 	ALBEDO = col;
-	ROUGHNESS = 1.0;
-	SPECULAR = 0.12;
+	ROUGHNESS = mix(1.0, 0.28, gloss);
+	SPECULAR = mix(0.12, 0.75, gloss);
+	if (sparkle > 0.0) {
+		vec3 q = floor(p * 28.0);
+		float hsh = hash21(q.xy + q.z * 17.3);
+		float on = step(0.93, hsh) * (1.0 - smoothstep(0.012, 0.06, fp));
+		float tw = pow(0.5 + 0.5 * sin(TIME * (1.5 + 2.0 * hsh) + hsh * 60.0), 3.0);
+		EMISSION = sparkle_color * sparkle * on * tw * 1.8;
+	}
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
 }

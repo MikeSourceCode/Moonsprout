@@ -276,7 +276,7 @@ func _lead_step(delta: float, up: Vector3) -> void:
 
 	# Gravity is applied every frame, also on the ground: being pressed into the floor is what keeps
 	# is_on_floor() steady on a curved surface (move_and_slide cancels the part that goes into it).
-	velocity -= up * GRAVITY * delta
+	velocity -= up * GRAVITY * StageDef.gravity_scale() * delta
 
 	if on_floor:
 		_air_jumps_left = AIR_JUMPS
@@ -449,7 +449,7 @@ func _follow_step(delta: float, up: Vector3) -> void:
 	velocity = dir * new_speed + up * velocity.dot(up)
 
 	# Spherical gravity, every frame (keeps is_on_floor() steady on the curved ground)
-	velocity -= up * GRAVITY * delta
+	velocity -= up * GRAVITY * StageDef.gravity_scale() * delta
 	move_and_slide()
 
 	# Facing and pose

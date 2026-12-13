@@ -102,10 +102,30 @@ the camp props pop in and the three crew walk down. The camera then glides into 
   (`Takeoff.objectives_met`). The mission list then says so, and a "take off" button appears at the lander
   (T, or D-pad Up on a controller).
 - The whole crew must be within 22 m of the lander; otherwise they are called and you get a toast.
+- `stage_def.gd`, `stage.gd`, `stage_sky.gdshader` the planets: table, builder, sky
 - `takeoff.gd`: like the intro, a pure function of one clock. Crew walk to the ladder and climb in one by one,
   the props are collected, ladder and hatch close, the engines light, a 3 s climb, fade to black, then a
   summary card (Play again / Quit). Space, Enter, Esc, A or Start skip to the card.
 - Test: `tests/t_takeoff.gd`; screenshots: `tests/shot_takeoff.gd`.
+
+## Planets (phases 9 to 11)
+Four stages, one table: `stage_def.gd` (`StageDef.DEFS`). `stage.gd` turns an entry into a world: sun and
+ambient light, the sky, fog, bodies hanging in the sky, the ground material and scattered scenery. To add a planet
+add an id to `StageDef.ORDER` and copy an entry in `DEFS`.
+
+| Stage | Ground | Sky | Extras |
+|---|---|---|---|
+| The Moon | grey craters | black, Earth, stars | the original |
+| Mars | red-orange sand, rugged ridges, few craters | dusty orange-yellow, haze, two small moons | rocks, 1.25x gravity |
+| Amethyst | purple sand ripples and pebbles, glints | pink with sparkles, ringed giant planet | glowing crystals, 0.8x gravity |
+| Glacier | blue ice with frost lines and cracks, glossy | dark, stars, slow green/violet aurora | ice spikes |
+
+- The sky is `stage_sky.gdshader` (a sky shader measured against the local "up", so it is right all round
+  the planet); the ground is `moon_surface.gdshader` with extra switches (rugged, ripple, sparkle, ice).
+- Pick a planet with `--stage=mars` (or `MOONSPROUT_STAGE=ice`). The take-off card flies on to the next one
+  ("Fly to ..."), and after the last one offers the Moon again. Saves remember their planet.
+- Each planet is a fresh start (same mission chain). Tests: `tests/t_stages.gd`; screenshots:
+  `tests/shot_stages.gd`, `tests/shot_scenery.gd`.
 
 ## Character look: moulded toy plastic
 The crew are built like a toy minifigure, in code (`astronaut_model.gd`), with no photo textures:

@@ -194,7 +194,7 @@ func _update_physics(delta: float) -> void:
 	var vert := velocity.dot(up)
 	var horiz := velocity - up * vert
 	horiz = horiz.move_toward(_move_dir * _move_speed, ACCEL * delta)
-	velocity = horiz + up * (vert - GRAVITY * delta)
+	velocity = horiz + up * (vert - GRAVITY * StageDef.gravity_scale() * delta)
 	move_and_slide()
 	if _move_dir != Vector3.ZERO and _move_speed > 0.1:
 		_turn_heading(_move_dir, up, 8.0, delta)

@@ -284,7 +284,7 @@ func _build_overlay() -> void:
 	_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_layer.add_child(_fade)
 	_title = Label.new()
-	_title.text = "MOONSPROUT"
+	_title.text = "MOONSPROUT" if StageDef.current_id() == "moon" else "MOONSPROUT\n%s" % StageDef.current_def()["name"]
 	_title.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER

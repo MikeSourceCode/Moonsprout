@@ -266,7 +266,7 @@ func _build_card() -> void:
 	box.add_theme_constant_override("separation", 10)
 	pad.add_child(box)
 	var title := Label.new()
-	title.text = "Mission complete"
+	title.text = "%s: mission complete" % StageDef.current_def()["name"]
 	title.add_theme_font_size_override("font_size", 36)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(title)
@@ -276,15 +276,18 @@ func _build_card() -> void:
 	stats.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	stats.add_theme_font_size_override("font_size", 20)
 	box.add_child(stats)
+	var next_id := StageDef.next_id(StageDef.current_id())
 	var note := Label.new()
-	note.text = "The crew are on their way home. More worlds are coming."
+	note.text = "Next stop: %s. %s" % [StageDef.get_def(next_id)["name"], StageDef.get_def(next_id)["tagline"]] \
+		if next_id != "" else "That was the last world. The crew are going home."
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	note.modulate = Color(1.0, 1.0, 1.0, 0.65)
 	box.add_child(note)
 	var again := Button.new()
-	again.text = "Play again"
+	again.text = ("Fly to %s" % StageDef.get_def(next_id)["name"]) if next_id != "" else "Back to the Moon"
 	again.custom_minimum_size = Vector2(0.0, 48.0)
-	again.pressed.connect(_play_again)
+	again.pressed.connect(_play_again.bind(next_id if next_id != "" else "moon"))
 	box.add_child(again)
 	var quit := Button.new()
 	quit.text = "Quit"
@@ -294,7 +297,8 @@ func _build_card() -> void:
 	again.grab_focus.call_deferred()
 
 
-func _play_again() -> void:
+func _play_again(stage_id: String) -> void:
+	StageDef.current = stage_id
 	var tree := game.get_tree()
 	tree.paused = false
 	tree.reload_current_scene()

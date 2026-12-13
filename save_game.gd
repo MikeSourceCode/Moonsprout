@@ -152,6 +152,9 @@ static func request_load(tree: SceneTree, slot: int) -> bool:
 	if tree.current_scene == null:
 		apply(tree, data)
 		return true
+	var game: Variant = (data.get("parts", {}) as Dictionary).get("game", {})
+	if game is Dictionary:
+		StageDef.current = str((game as Dictionary).get("stage", "moon"))    # old saves are the moon
 	pending = data
 	pending_label = slot_label(slot)
 	return tree.reload_current_scene() == OK

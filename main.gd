@@ -35,6 +35,10 @@ var cam_rig: CameraRig
 var footprints: Footprints
 var _moon_mesh: MeshInstance3D
 var _sun: DirectionalLight3D
+var _fill: DirectionalLight3D
+var _env: Environment
+var _moon_mat: ShaderMaterial
+var stage: Stage                     # the planet being played (stage_def.gd)
 var _shadow_wall: StaticBody3D
 var pause_menu: PauseMenu
 var playtime := 0.0                  # seconds actually played (the clock stops while paused)
@@ -44,14 +48,19 @@ var _pending_camera := {}
 func _ready() -> void:
 	add_to_group("saveable")
 	_register_inputs()
+	stage = Stage.new()
+	stage.setup(self, StageDef.current_id())
+	add_child(stage)
 	_build_environment()
 	_build_stars()
 	_build_earth()
 	_build_moon()
+	stage.apply_look(_env, _sun, _fill, _moon_mat)
 	_build_shadow_wall()
 	_spawn_footprints()
 	_spawn_lander()
 	_spawn_world()
+	stage.build_scenery()
 	_spawn_crew()
 	_spawn_camera()
 	_spawn_hud()
@@ -121,6 +130,7 @@ func _build_environment() -> void:
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	env.tonemap_exposure = EXPOSURE
 	env.glow_enabled = false
+	_env = env
 	var we := WorldEnvironment.new()
 	we.environment = env
 	add_child(we)
@@ -143,10 +153,13 @@ func _build_environment() -> void:
 	fill.light_specular = 0.0
 	fill.shadow_enabled = false
 	fill.light_cull_mask = 1
+	_fill = fill
 	add_child(fill)
 
 
 func _build_stars() -> void:
+	if not bool(StageDef.current_def()["stars"]):
+		return
 	var sphere := SphereMesh.new()
 	sphere.radius = 1.0
 	sphere.height = 2.0
@@ -183,6 +196,7 @@ func _build_moon() -> void:
 	moon_mat.set_shader_parameter("crater_strength", CRATER_STRENGTH)
 	moon_mat.set_shader_parameter("grain_strength", GRAIN_STRENGTH)
 	moon_mat.set_shader_parameter("high_quality", false)
+	_moon_mat = moon_mat
 
 	# Moon sphere
 	var sphere := SphereMesh.new()
@@ -380,6 +394,7 @@ func save_data() -> Dictionary:
 		"order": order,
 		"lead": player.role.title,
 		"playtime": playtime,
+		"stage": StageDef.current_id(),
 		"camera": {"heading": SaveGame.v3(cam_rig.get_heading()), "pitch": cam_rig.get_pitch()},
 	}
 
@@ -409,6 +424,8 @@ func after_load() -> void:
 
 # ---------------------------------------------------------------- earth
 func _build_earth() -> void:
+	if not bool(StageDef.current_def()["earth"]):
+		return
 	var sphere := SphereMesh.new()
 	sphere.radius = EARTH_RADIUS
 	sphere.height = EARTH_RADIUS * 2.0
