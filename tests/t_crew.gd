@@ -49,7 +49,8 @@ func _run() -> void:
 		elif a.role.id == &"scientist":
 			_check("scientist claw shoots out and is folded again", claw_out and not a.role.claw.is_busy() and a.role.claw.length <= a.role.claw.HOME_LEN + 0.01)
 		else:
-			_check("%s swing fires tool_hit once" % a.role.id, hits[0] == 1, "hits=%d" % hits[0])
+			# held for 0.75 s the axe keeps swinging (repeat_on_hold), so at least one hit; a tap is one (t_gamepad)
+			_check("%s swing fires tool_hit" % a.role.id, hits[0] >= 1, "hits=%d" % hits[0])
 		main._cycle_lead()
 		await _f(10)
 	# new lead is steerable: W moves it, a follower does not move on its own

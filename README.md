@@ -35,18 +35,17 @@ and back when you touch the keyboard or mouse. The full list is also in the paus
 | Move (analog, a gentle push walks slowly) | Left stick |
 | Look (free-look with a response curve) | Right stick |
 | Jump / duck, long jump, ground pound | A / B |
-| Use, open, repair (and place, in build mode) | X |
-| Bag | Y |
-| Skill (hold) / call the crew | RT / LT |
+| Use, open, repair (and place, in build mode) | Y |
+| Bag (and split a stack inside it) | L3 (press left stick) |
+| Skill (hold to keep hitting) / call the crew | RT or X / LT |
 | Next / previous character (Tab / Shift+Tab) | RB / LB |
 | Eat a hot meal | D-pad up |
 | Take off (at the lander, mission done) | Back (View) |
-| Quick save / load | Back + Y / Back + X |
-| Sprint | L3 (press left stick) |
+| Quick save / load | Back + A / Back + B |
 | Camera: shoulder or third person | R3 (press right stick) |
 | Build mode / previous, next station | D-pad down / D-pad left, right |
 | Pause menu (B goes back inside menus) | Start |
-| Inventory: pick up and put down / send across / split | A / X / Y (D-pad moves the cursor) |
+| Inventory: pick up and put down / send across / split | A / Y / L3 (D-pad moves the cursor) |
 
 - Code: `gamepad.gd` (bindings, look curve, hints, rumble). Look speed, dead zone, invert and vibration
   are in `GameSettings` and the pause menu (Settings > Controller settings).

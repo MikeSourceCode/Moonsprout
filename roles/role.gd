@@ -6,7 +6,8 @@ extends RefCounted
 ##
 ## Hooks (all optional):
 ##   build_tool(model)          attach the tool / gear to the model (called once)
-##   skill_pressed(user)        the skill button / key went down
+##   skill_pressed(user)        the skill button / key went down (again and again while held, if repeat_on_hold;
+##                              it must ignore calls while the last one is still playing)
 ##   skill_held(user, delta)    every physics step while it is held
 ##   skill_released(user)       the button / key came up
 ##   on_tool_hit(user)          the swing animation reached its strike frame
@@ -26,6 +27,7 @@ var mouth_down := 0.5                   # 0 flat .. 1 frown
 var face_path := ""                     # portrait cropped for the face, art/faces/<role>.png
 var chest_path := ""                    # suit front, art/chests/<role>.png
 var tool_name := "Tool"                 # label of the on-screen skill button
+var repeat_on_hold := false             # holding the skill re-triggers skill_pressed (swing again, fire again)
 var skills: Array[StringName] = []      # capabilities, e.g. &"build", &"climb", &"lab"
 
 

@@ -533,6 +533,8 @@ func _update_skill(delta: float) -> void:
 	elif not down and _skill_down:
 		_release_skill()
 	if _skill_down:
+		if role.repeat_on_hold:
+			role.skill_pressed(self)             # one-shot skills (swing, claw) ignore it until they are ready again
 		role.skill_held(self, delta)
 
 

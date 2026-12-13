@@ -122,13 +122,13 @@ func _add_key_action(action: StringName, keys: Array) -> void:
 ## Every input event passes here first, so the on-screen hints can follow the last device used.
 func _input(event: InputEvent) -> void:
 	Gamepad.note_event(event)
-	# Controller chord: hold Back (View), then Y = quick save, X = quick load.
+	# Controller chord: hold Back (View), then A = quick save, B = quick load.
 	if event is InputEventJoypadButton and event.pressed and not get_tree().paused \
 			and Input.is_joy_button_pressed(event.device, JOY_BUTTON_BACK):
-		if event.button_index == JOY_BUTTON_Y:
+		if event.button_index == JOY_BUTTON_A:
 			get_viewport().set_input_as_handled()
 			save_to_slot(SaveGame.QUICK_SLOT)
-		elif event.button_index == JOY_BUTTON_X:
+		elif event.button_index == JOY_BUTTON_B:
 			get_viewport().set_input_as_handled()
 			load_from_slot(SaveGame.QUICK_SLOT)
 

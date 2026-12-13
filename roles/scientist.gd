@@ -22,6 +22,7 @@ func _init() -> void:
 	face_path = "res://art/faces/scientist.png"
 	chest_path = "res://art/chests/scientist.png"
 	tool_name = "CLAW"
+	repeat_on_hold = true
 	skills = [&"lab", &"botany", &"experiment"]
 
 

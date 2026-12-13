@@ -192,11 +192,11 @@ func _rebuild(title: String) -> void:
 	if ship != null:
 		_hint.text = "Drag or click to move  |  Shift+click: send to ship/bag  |  Right-click: split  |  Esc or E: close"
 		if Gamepad.using_pad:
-			_hint.text = "D-pad: choose  |  A: pick up / put down  |  X: send to ship/bag  |  Y: split  |  B: close"
+			_hint.text = "D-pad: choose  |  A: pick up / put down  |  Y: send to ship/bag  |  L3: split  |  B: close"
 	else:
 		_hint.text = "Drag or click to move  |  Right-click: split  |  Esc or I: close"
 		if Gamepad.using_pad:
-			_hint.text = "D-pad: choose  |  A: pick up / put down  |  Y: split  |  B: close"
+			_hint.text = "D-pad: choose  |  A: pick up / put down  |  L3: split  |  B: close"
 	_hint.add_theme_font_size_override("font_size", 13)
 	_hint.modulate = Color(1, 1, 1, 0.7)
 	col.add_child(_hint)

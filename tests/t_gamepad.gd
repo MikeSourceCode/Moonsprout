@@ -130,10 +130,31 @@ func _run() -> void:
 	var jb := InputEventJoypadButton.new()
 	jb.button_index = JOY_BUTTON_A
 	Gamepad.note_event(jb)
-	_check("controller hint", Gamepad.hint("interact") == "(X)")
+	_check("controller hint", Gamepad.hint("interact") == "(Y)")
 	await _f(3)
-	_check("HUD relabels the bag button", main.hud._bag_b.text.contains("(Y)"), main.hud._bag_b.text)
+	_check("HUD relabels the bag button", main.hud._bag_b.text.contains("(L3)"), main.hud._bag_b.text)
 	_check("help line changes", main.hud._controls_label.text.contains("R-stick"))
+
+	# --- Y uses, X and RT both fire the skill, L3 is the bag
+	var has := func(action: String, b: JoyButton) -> bool:
+		return InputMap.action_get_events(action).any(func(e): return e is InputEventJoypadButton and e.button_index == b)
+	_check("Y = use / place / send across", has.call("interact", JOY_BUTTON_Y) and has.call("build_place", JOY_BUTTON_Y) and has.call("inv_quick", JOY_BUTTON_Y))
+	_check("X = skill, and RT too", has.call("skill", JOY_BUTTON_X) and InputMap.action_get_events("skill").any(func(e): return e is InputEventJoypadMotion and e.axis == JOY_AXIS_TRIGGER_RIGHT))
+	_check("L3 = bag and split", has.call("inventory", JOY_BUTTON_LEFT_STICK) and has.call("inv_split", JOY_BUTTON_LEFT_STICK))
+
+	# --- holding the skill keeps hitting (explorer's axe)
+	while main.player.role.id != &"explorer":
+		main._cycle_lead()
+		await _f(5)
+	var hits := [0]
+	var cb := func(): hits[0] += 1
+	main.player.model.tool_hit.connect(cb)
+	Input.action_press("skill")
+	await _f(150)
+	Input.action_release("skill")
+	main.player.model.tool_hit.disconnect(cb)
+	_check("holding the skill swings again and again", hits[0] >= 3, "hits=%d in 2.5 s" % hits[0])
+	await _f(40)
 
 	# --- RB / LB step through the crew
 	var order_before: Array = main.crew.duplicate()
