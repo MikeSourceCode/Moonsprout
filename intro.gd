@@ -16,6 +16,8 @@ static var forced := -1
 
 const FADE_IN := 1.5
 const START_ALT := 60.0            # metres above the landing spot at t = 0
+const T_NAME_IN := 1.8             # the planet's name fades in ...
+const T_NAME_OUT := 6.8            # ... and out again before touchdown
 const T_LAND := 9.5                # touchdown
 const T_HATCH := 11.0              # hatch opens over 1.2 s
 const T_LADDER := 12.0             # ladder extends over 1.2 s
@@ -45,6 +47,7 @@ var _L := Transform3D.IDENTITY     # the lander's final (parked) transform
 var _layer: CanvasLayer
 var _fade: ColorRect
 var _title: Label
+var _tag: Label
 var _hint: Label
 var _dust: CPUParticles3D
 var _rig_cam: Camera3D
@@ -149,7 +152,10 @@ func apply(time: float) -> void:
 	# --- camera, fade, captions
 	_place_camera(time, alt)
 	_fade.color.a = 1.0 - smoothstep(0.0, FADE_IN, time)
-	_title.modulate.a = smoothstep(1.2, 2.2, time) * (1.0 - smoothstep(4.5, 6.0, time))
+	# the planet's name, big in the middle of the screen while the lander comes down
+	var name_a := smoothstep(T_NAME_IN, T_NAME_IN + 1.4, time) * (1.0 - smoothstep(T_NAME_OUT, T_NAME_OUT + 1.8, time))
+	_title.modulate.a = name_a
+	_tag.modulate.a = name_a * 0.85
 	_hint.modulate.a = 0.7 * (1.0 - smoothstep(T_BLEND, T_END, time))
 
 
@@ -284,15 +290,26 @@ func _build_overlay() -> void:
 	_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_layer.add_child(_fade)
 	_title = Label.new()
-	_title.text = "MOONSPROUT" if StageDef.current_id() == "moon" else "MOONSPROUT\n%s" % StageDef.current_def()["name"]
+	_title.text = StageDef.current_def()["name"]
 	_title.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_title.add_theme_font_size_override("font_size", 72)
+	_title.add_theme_font_size_override("font_size", 140)
 	_title.add_theme_constant_override("outline_size", 10)
 	_title.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 0.8))
 	_title.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_layer.add_child(_title)
+	_tag = Label.new()
+	_tag.text = StageDef.current_def()["tagline"]
+	_tag.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_tag.offset_top = 130.0                      # just under the name
+	_tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_tag.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_tag.add_theme_font_size_override("font_size", 28)
+	_tag.add_theme_constant_override("outline_size", 6)
+	_tag.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 0.8))
+	_tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_layer.add_child(_tag)
 	_hint = Label.new()
 	_hint.text = "Space to skip" if not Gamepad.using_pad else "A to skip"
 	_hint.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)

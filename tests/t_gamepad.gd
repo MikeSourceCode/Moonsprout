@@ -37,7 +37,7 @@ func _run() -> void:
 
 	for a in ["move_forward", "move_back", "move_left", "move_right", "look_left", "look_right", "look_up", "look_down",
 			"jump", "duck", "interact", "inventory", "skill", "call_companions", "switch_character", "eat",
-			"toggle_camera", "build_mode", "build_next", "build_prev", "build_place", "pause", "inv_quick", "inv_split"]:
+			"toggle_camera", "build_mode", "switch_character_prev", "takeoff", "build_next", "build_prev", "build_place", "pause", "inv_quick", "inv_split"]:
 		_check("%s has a controller binding" % a, _has_pad_event(a))
 	var n_before := InputMap.action_get_events("jump").size()
 	Gamepad.register_actions()
@@ -134,6 +134,29 @@ func _run() -> void:
 	await _f(3)
 	_check("HUD relabels the bag button", main.hud._bag_b.text.contains("(Y)"), main.hud._bag_b.text)
 	_check("help line changes", main.hud._controls_label.text.contains("R-stick"))
+
+	# --- RB / LB step through the crew
+	var order_before: Array = main.crew.duplicate()
+	_button(JOY_BUTTON_RIGHT_SHOULDER, true)
+	await _f(3)
+	_button(JOY_BUTTON_RIGHT_SHOULDER, false)
+	_check("RB: next character leads", main.crew[0] == order_before[1] and main.crew[2] == order_before[0])
+	_button(JOY_BUTTON_LEFT_SHOULDER, true)
+	await _f(3)
+	_button(JOY_BUTTON_LEFT_SHOULDER, false)
+	_check("LB: previous character leads again", main.crew[0] == order_before[0])
+	var evs := InputMap.action_get_events("eat")
+	_check("eat is on D-pad up", evs.any(func(e): return e is InputEventJoypadButton and e.button_index == JOY_BUTTON_DPAD_UP))
+	_check("take-off is on Back", InputMap.action_get_events("takeoff").any(func(e): return e is InputEventJoypadButton and e.button_index == JOY_BUTTON_BACK))
+	var sp := InputEventKey.new()
+	sp.physical_keycode = KEY_TAB
+	sp.shift_pressed = true
+	sp.pressed = true
+	Input.parse_input_event(sp)
+	await _f(3)
+	_check("Shift+Tab steps back on the keyboard", main.crew[0] == order_before[2])
+	main._cycle_lead()
+	await _f(2)
 
 	# --- pause menu: Start opens, B in gameplay does not
 	var pm: PauseMenu = main.pause_menu

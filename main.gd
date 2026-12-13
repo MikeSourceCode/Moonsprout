@@ -91,6 +91,7 @@ func _register_inputs() -> void:
 	_add_key_action("call_companions", [KEY_F])
 	_add_key_action("skill", [KEY_Q])                # the lead's skill / tool
 	_add_key_action("switch_character", [KEY_TAB])   # next crew member takes the lead
+	_add_key_action("switch_character_prev", [])      # Shift+Tab: the previous one (added below)
 	_add_key_action("interact", [KEY_E])             # open the lander cargo bay when close
 	_add_key_action("inventory", [KEY_I])            # your own 2x2 bag, anywhere
 	_add_key_action("build_mode", [KEY_B])           # engineer: place stations
@@ -101,6 +102,10 @@ func _register_inputs() -> void:
 	_add_key_action("eat", [KEY_H])                  # eat a hot meal
 	_add_key_action("quick_save", [KEY_F5])
 	_add_key_action("quick_load", [KEY_F9])
+	var back := InputEventKey.new()
+	back.physical_keycode = KEY_TAB
+	back.shift_pressed = true
+	InputMap.action_add_event("switch_character_prev", back)
 	GameSettings.load_settings()                      # dead zones need the saved values
 	Gamepad.register_actions()                        # controller buttons and sticks
 
@@ -117,6 +122,15 @@ func _add_key_action(action: StringName, keys: Array) -> void:
 ## Every input event passes here first, so the on-screen hints can follow the last device used.
 func _input(event: InputEvent) -> void:
 	Gamepad.note_event(event)
+	# Controller chord: hold Back (View), then Y = quick save, X = quick load.
+	if event is InputEventJoypadButton and event.pressed and not get_tree().paused \
+			and Input.is_joy_button_pressed(event.device, JOY_BUTTON_BACK):
+		if event.button_index == JOY_BUTTON_Y:
+			get_viewport().set_input_as_handled()
+			save_to_slot(SaveGame.QUICK_SLOT)
+		elif event.button_index == JOY_BUTTON_X:
+			get_viewport().set_input_as_handled()
+			load_from_slot(SaveGame.QUICK_SLOT)
 
 
 # ---------------------------------------------------------------- environment
@@ -259,9 +273,12 @@ func _assign_roles_in_order() -> void:
 
 
 ## Rotate the lead: the next character steps up, the old lead drops to the back of the line.
-func _cycle_lead() -> void:
-	var old: Astronaut = crew.pop_front()
-	crew.append(old)
+func _cycle_lead(step := 1) -> void:
+	if step >= 0:
+		var old: Astronaut = crew.pop_front()
+		crew.append(old)
+	else:
+		crew.push_front(crew.pop_back())             # the last in line steps up
 	_assign_roles_in_order()
 
 
@@ -343,6 +360,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event.is_action_pressed("call_companions"):
 		get_tree().call_group("astronauts", "call_now")
+	elif event.is_action_pressed("switch_character_prev"):
+		_cycle_lead(-1)                                  # before "switch_character": Tab matches Shift+Tab too
 	elif event.is_action_pressed("switch_character"):
 		_cycle_lead()
 	elif event.is_action_pressed("eat"):

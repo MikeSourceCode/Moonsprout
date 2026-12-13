@@ -38,7 +38,11 @@ and back when you touch the keyboard or mouse. The full list is also in the paus
 | Use, open, repair (and place, in build mode) | X |
 | Bag | Y |
 | Skill (hold) / call the crew | RT / LT |
-| Switch character / eat a hot meal | RB / LB |
+| Next / previous character (Tab / Shift+Tab) | RB / LB |
+| Eat a hot meal | D-pad up |
+| Take off (at the lander, mission done) | Back (View) |
+| Quick save / load | Back + Y / Back + X |
+| Sprint | L3 (press left stick) |
 | Camera: shoulder or third person | R3 (press right stick) |
 | Build mode / previous, next station | D-pad down / D-pad left, right |
 | Pause menu (B goes back inside menus) | Start |
@@ -100,7 +104,7 @@ the camp props pop in and the three crew walk down. The camera then glides into 
 ## Taking off (phase 8)
 - The mission is done when all five beacons are fixed and someone has crossed the dark-side gate
   (`Takeoff.objectives_met`). The mission list then says so, and a "take off" button appears at the lander
-  (T, or D-pad Up on a controller).
+  (T, or Back / View on a controller).
 - The whole crew must be within 22 m of the lander; otherwise they are called and you get a toast.
 - `stage_def.gd`, `stage.gd`, `stage_sky.gdshader` the planets: table, builder, sky
 - `takeoff.gd`: like the intro, a pure function of one clock. Crew walk to the ladder and climb in one by one,
@@ -115,9 +119,9 @@ add an id to `StageDef.ORDER` and copy an entry in `DEFS`.
 
 | Stage | Ground | Sky | Extras |
 |---|---|---|---|
-| The Moon | grey craters | black, Earth, stars | the original |
+| Moon | grey craters | black, Earth, stars | the original |
 | Mars | red-orange sand, rugged ridges, few craters | dusty orange-yellow, haze, two small moons | rocks, 1.25x gravity |
-| Amethyst | purple sand ripples and pebbles, glints | pink with sparkles, ringed giant planet | glowing crystals, 0.8x gravity |
+| Aldebaran | purple sand ripples and pebbles, glints | pink with sparkles, ringed giant planet | glowing crystals, 0.8x gravity |
 | Glacier | blue ice with frost lines and cracks, glossy | dark, stars, slow green/violet aurora | ice spikes |
 
 - The sky is `stage_sky.gdshader` (a sky shader measured against the local "up", so it is right all round

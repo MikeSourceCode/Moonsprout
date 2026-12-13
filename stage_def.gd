@@ -14,7 +14,7 @@ static var current := ""
 
 const DEFS := {
 	"moon": {
-		"name": "The Moon",
+		"name": "Moon",
 		"tagline": "Grey dust, long shadows, Earth overhead.",
 		"gravity_scale": 1.0,
 		"earth": true,                       # the textured Earth hangs in the sky
@@ -54,7 +54,7 @@ const DEFS := {
 		"scenery": {"kind": "rocks", "count": 280, "big": 40},
 	},
 	"fantasy": {
-		"name": "Amethyst",
+		"name": "Aldebaran",
 		"tagline": "Purple sand and pebbles under a pink, sparkling sky.",
 		"gravity_scale": 0.8,
 		"earth": false,

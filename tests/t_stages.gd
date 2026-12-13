@@ -26,7 +26,7 @@ func _run() -> void:
 	_check("four stages in order", StageDef.ORDER == ["moon", "mars", "fantasy", "ice"])
 	_check("next of moon is mars", StageDef.next_id("moon") == "mars")
 	_check("nothing after the ice planet", StageDef.next_id("ice") == "")
-	_check("unknown id falls back to the moon", StageDef.get_def("nope")["name"] == "The Moon")
+	_check("unknown id falls back to the moon", StageDef.get_def("nope")["name"] == "Moon")
 
 	for id in StageDef.ORDER:
 		var def: Dictionary = StageDef.get_def(id)
@@ -107,7 +107,7 @@ func _run() -> void:
 	var buttons: Array = []
 	for n in main.takeoff._layer.find_children("*", "Button", true, false):
 		buttons.append((n as Button).text)
-	_check("card offers the next planet", buttons.has("Fly to Amethyst"), str(buttons))
+	_check("card offers the next planet", buttons.has("Fly to Aldebaran"), str(buttons))
 	paused = false
 	StageDef.current = "moon"
 	print("RESULT %d failures" % fails)

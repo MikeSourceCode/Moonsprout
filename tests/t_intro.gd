@@ -38,6 +38,16 @@ func _run() -> void:
 	_check("the cutscene camera is current", it.cam.current)
 	_check("starts on black", it._fade.color.a > 0.99)
 	it.paused = true
+	it.seek(0.5)
+	var a_before: float = it._title.modulate.a
+	it.seek((Intro.T_NAME_IN + Intro.T_NAME_OUT) * 0.5)
+	var a_mid: float = it._title.modulate.a
+	it.seek(Intro.T_LAND - 0.5)
+	var a_end: float = it._title.modulate.a
+	_check("planet name fades in and out before touchdown", a_before < 0.01 and a_mid > 0.99 and a_end < 0.01, "%.2f %.2f %.2f" % [a_before, a_mid, a_end])
+	_check("the big text is the planet's name", it._title.text == StageDef.current_def()["name"] and it._title.get_theme_font_size("font_size") >= 100)
+	it.seek(0.0)
+	it.paused = true
 
 	# --- descent: high at the start, lower and lower, flames swelling near the ground
 	var prev := 1e9

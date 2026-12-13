@@ -6,8 +6,9 @@ extends RefCounted
 ##   Left stick  move (analog: a gentle push walks slowly)      L3  sprint (reserved)
 ##   Right stick free-look, with a response curve               R3  camera: shoulder / third person
 ##   A jump   B duck / ground pound   X use (also: place, in build mode)   Y bag
-##   RT skill / tool   LT call the crew   RB switch character   LB eat a hot meal
-##   D-pad left/right  previous / next station   D-pad down  build mode (engineer)   Start  pause
+##   RT skill / tool   LT call the crew   RB next character   LB previous character
+##   D-pad left/right  previous / next station   D-pad down  build mode (engineer)   D-pad up  eat a hot meal
+##   Start  pause   Back (View)  take off when the mission is done   Back + Y / Back + X  quick save / load
 ## Menus use Godot's built-in ui_* actions, which already include the D-pad, left stick, A (accept) and
 ## B (back). The inventory adds X (send to the other side) and Y (split a stack).
 ##
@@ -21,14 +22,14 @@ const LOOK_CURVE := 1.8
 const PITCH_RATIO := 0.7
 
 const ACTION_KEY := {
-	"interact": "E", "skill": "Q", "switch_character": "Tab", "inventory": "I", "build_mode": "B",
+	"interact": "E", "skill": "Q", "switch_character": "Tab", "switch_character_prev": "Shift+Tab", "quick_save": "F5", "quick_load": "F9", "inventory": "I", "build_mode": "B",
 	"eat": "H", "jump": "Space", "duck": "C", "toggle_camera": "V", "call_companions": "F",
 	"pause": "Esc", "takeoff": "T", "build_place": "Enter", "build_next": "]", "build_prev": "[",
 }
 const ACTION_PAD := {
-	"interact": "X", "skill": "RT", "switch_character": "RB", "inventory": "Y", "build_mode": "D-pad Down",
-	"eat": "LB", "jump": "A", "duck": "B", "toggle_camera": "R3", "call_companions": "LT",
-	"pause": "Start", "takeoff": "D-pad Up", "build_place": "X", "build_next": "D-pad Right", "build_prev": "D-pad Left",
+	"interact": "X", "skill": "RT", "switch_character": "RB", "switch_character_prev": "LB", "quick_save": "Back+Y", "quick_load": "Back+X", "inventory": "Y", "build_mode": "D-pad Down",
+	"eat": "D-pad Up", "jump": "A", "duck": "B", "toggle_camera": "R3", "call_companions": "LT",
+	"pause": "Start", "takeoff": "Back", "build_place": "X", "build_next": "D-pad Right", "build_prev": "D-pad Left",
 }
 
 ## Help page rows: [what, keyboard and mouse, controller].
@@ -40,17 +41,18 @@ const CONTROLS := [
 	["Use skill / tool", "Q", "RT"],
 	["Use / open / repair", "E", "X"],
 	["Bag", "I", "Y"],
-	["Switch character", "Tab", "RB"],
+	["Next / previous character", "Tab / Shift+Tab", "RB / LB"],
 	["Call the crew", "F", "LT"],
-	["Eat a hot meal", "H", "LB"],
+	["Eat a hot meal", "H", "D-pad Up"],
 	["Camera: shoulder / third person", "V", "R3 (press right stick)"],
 	["Build mode (engineer)", "B", "D-pad Down"],
 	["Choose station / place it", "[ ]  /  Enter", "D-pad Left, Right  /  X"],
 	["Inventory: pick up / put down", "Click", "A"],
 	["Inventory: send across / split", "Shift+click / right-click", "X / Y"],
-	["Take off (mission done, at the lander)", "T", "D-pad Up"],
+	["Take off (mission done, at the lander)", "T", "Back (View)"],
 	["Pause menu", "Esc", "Start"],
-	["Quick save / load", "F5 / F9", "Pause menu"],
+	["Quick save / load", "F5 / F9", "Back+Y / Back+X"],
+	["Sprint", "Shift", "L3 (press left stick)"],
 ]
 
 ## True after the last input came from a controller (drives the on-screen hints).
@@ -81,14 +83,15 @@ static func register_actions() -> void:
 	_btn("inventory", JOY_BUTTON_Y)
 	_btn("inv_split", JOY_BUTTON_Y)
 	# Shoulders, triggers, stick clicks.
-	_btn("eat", JOY_BUTTON_LEFT_SHOULDER)
+	_btn("switch_character_prev", JOY_BUTTON_LEFT_SHOULDER)       # LB / RB step through the crew (Shift+Tab / Tab)
 	_btn("switch_character", JOY_BUTTON_RIGHT_SHOULDER)
 	_axis("skill", JOY_AXIS_TRIGGER_RIGHT, 1.0)
 	_axis("call_companions", JOY_AXIS_TRIGGER_LEFT, 1.0)
 	_btn("sprint", JOY_BUTTON_LEFT_STICK)
 	_btn("toggle_camera", JOY_BUTTON_RIGHT_STICK)
 	# D-pad and Start.
-	_btn("takeoff", JOY_BUTTON_DPAD_UP)
+	_btn("eat", JOY_BUTTON_DPAD_UP)
+	_btn("takeoff", JOY_BUTTON_BACK)
 	_btn("build_mode", JOY_BUTTON_DPAD_DOWN)
 	_btn("build_prev", JOY_BUTTON_DPAD_LEFT)
 	_btn("build_next", JOY_BUTTON_DPAD_RIGHT)
@@ -186,7 +189,7 @@ static func hint(action: String) -> String:
 ## The one-line help at the bottom of the screen.
 static func controls_text() -> String:
 	if using_pad:
-		return "L-stick move | R-stick look | A jump | B duck | RT skill | X use | RB switch | LT call | R3 camera\nY bag | D-pad down build (engineer) | LB eat | Start menu"
+		return "L-stick move | R-stick look | A jump | B duck | RT skill | X use | LB/RB switch | LT call | R3 camera\nY bag | D-pad down build (engineer) | D-pad up eat | Back+Y/X quick save/load | Start menu"
 	return "WASD move | Space jump | C duck | Q skill | Tab switch | E use | V camera | F call | RMB look\nI bag | B build (engineer) | H eat | Esc menu | F5 quick save | F9 quick load"
 
 
