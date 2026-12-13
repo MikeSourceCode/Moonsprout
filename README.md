@@ -97,6 +97,16 @@ the camp props pop in and the three crew walk down. The camera then glides into 
 - Lander cutscene hooks: `set_thrust`, `set_hatch`, `set_ladder`, `set_cargo_progress`.
 - Test: `tests/t_intro.gd`.
 
+## Taking off (phase 8)
+- The mission is done when all five beacons are fixed and someone has crossed the dark-side gate
+  (`Takeoff.objectives_met`). The mission list then says so, and a "take off" button appears at the lander
+  (T, or D-pad Up on a controller).
+- The whole crew must be within 22 m of the lander; otherwise they are called and you get a toast.
+- `takeoff.gd`: like the intro, a pure function of one clock. Crew walk to the ladder and climb in one by one,
+  the props are collected, ladder and hatch close, the engines light, a 3 s climb, fade to black, then a
+  summary card (Play again / Quit). Space, Enter, Esc, A or Start skip to the card.
+- Test: `tests/t_takeoff.gd`; screenshots: `tests/shot_takeoff.gd`.
+
 ## Character look: moulded toy plastic
 The crew are built like a toy minifigure, in code (`astronaut_model.gd`), with no photo textures:
 - glossy ABS-style plastic (clear-coat) on boxes with chamfered edges (`toy_mesh.gd`, `bevel_box`);
@@ -165,6 +175,7 @@ broken save.
 - `settings.gd` audio buses, volume and controller settings
 - `gamepad.gd` Xbox controller bindings, free-look, hints, rumble
 - `save_game.gd` save slots (JSON), the `saveable` convention
+- `takeoff.gd` the leaving cutscene and summary card
 - `pause_menu.gd` Esc menu: save, load, settings
 - `tests/` headless tests and `run_tests.sh`
 - `footprints.gd` boot prints (pooled, they fade out)

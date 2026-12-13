@@ -3,6 +3,7 @@ extends CanvasLayer
 ## On-screen buttons (right side), camera toggle, crew card, lander prompt and inventory screens.
 ## The buttons press the same input actions as the keyboard, so there is one code path.
 
+signal takeoff_requested
 signal switch_requested
 
 var camera_rig: CameraRig
@@ -23,6 +24,7 @@ var _mission_label: Label
 var _mission_clock := 0.0
 var _portrait: TextureRect
 var _prompt: Button
+var _takeoff_btn: Button
 var _near: Node3D
 var inventory_panel: InventoryPanel
 var _toast: Label
@@ -146,6 +148,20 @@ func _ready() -> void:
 	_prompt.pressed.connect(_interact)
 	root.add_child(_prompt)
 
+	# Offered once the mission is done and the crew are at the lander.
+	_takeoff_btn = Button.new()
+	_takeoff_btn.focus_mode = Control.FOCUS_NONE
+	_takeoff_btn.custom_minimum_size = Vector2(420.0, 56.0)
+	_takeoff_btn.add_theme_font_size_override("font_size", 22)
+	_takeoff_btn.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	_takeoff_btn.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_takeoff_btn.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_takeoff_btn.offset_top = -160.0
+	_takeoff_btn.offset_bottom = -160.0
+	_takeoff_btn.visible = false
+	_takeoff_btn.pressed.connect(func() -> void: takeoff_requested.emit())
+	root.add_child(_takeoff_btn)
+
 	# Controls label, bottom left.
 	var label := Label.new()
 	_controls_label = label
@@ -242,6 +258,10 @@ func _process(delta: float) -> void:
 	if _mission_clock <= 0.0:
 		_mission_clock = 0.5
 		_mission_label.text = mission_text()
+	_takeoff_btn.visible = not inventory_panel.visible and lander != null and player != null \
+		and lander.is_near(player.global_position) and Takeoff.objectives_met(get_tree())
+	if _takeoff_btn.visible:
+		_takeoff_btn.text = "%s  Complete the mission and take off" % Gamepad.hint("takeoff")
 	_near = _nearest_interactable()
 	_prompt.visible = not inventory_panel.visible and _near != null
 	if _prompt.visible:
@@ -249,7 +269,10 @@ func _process(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("interact"):
+	if event.is_action_pressed("takeoff") and _takeoff_btn != null and _takeoff_btn.visible:
+		takeoff_requested.emit()
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("interact"):
 		if _building():
 			return                       # X places the station then (build mode listens for it)
 		if inventory_panel.visible:
@@ -298,6 +321,8 @@ func mission_text() -> String:
 	var g := get_tree().get_first_node_in_group("dark_gate")
 	if g != null:
 		lines.append(g.status_text())
+	if Takeoff.objectives_met(get_tree()):
+		lines.append("Return to the lander to take off (%s)" % Gamepad.hint("takeoff"))
 	return "\n".join(lines)
 
 

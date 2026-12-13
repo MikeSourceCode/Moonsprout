@@ -90,7 +90,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		else:
 			_show_page(_parent_page())
 		get_viewport().set_input_as_handled()
-	elif event.is_action_pressed("pause") and not (main != null and main.hud != null and main.hud.is_open()):
+	elif event.is_action_pressed("pause") and not (main != null and main.has_method("cutscene_active") and main.cutscene_active()) and not (main != null and main.hud != null and main.hud.is_open()):
 		open()                                       # the cargo panel closes itself on Esc / B instead
 		get_viewport().set_input_as_handled()
 

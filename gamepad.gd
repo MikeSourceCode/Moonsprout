@@ -23,12 +23,12 @@ const PITCH_RATIO := 0.7
 const ACTION_KEY := {
 	"interact": "E", "skill": "Q", "switch_character": "Tab", "inventory": "I", "build_mode": "B",
 	"eat": "H", "jump": "Space", "duck": "C", "toggle_camera": "V", "call_companions": "F",
-	"pause": "Esc", "build_place": "Enter", "build_next": "]", "build_prev": "[",
+	"pause": "Esc", "takeoff": "T", "build_place": "Enter", "build_next": "]", "build_prev": "[",
 }
 const ACTION_PAD := {
 	"interact": "X", "skill": "RT", "switch_character": "RB", "inventory": "Y", "build_mode": "D-pad Down",
 	"eat": "LB", "jump": "A", "duck": "B", "toggle_camera": "R3", "call_companions": "LT",
-	"pause": "Start", "build_place": "X", "build_next": "D-pad Right", "build_prev": "D-pad Left",
+	"pause": "Start", "takeoff": "D-pad Up", "build_place": "X", "build_next": "D-pad Right", "build_prev": "D-pad Left",
 }
 
 ## Help page rows: [what, keyboard and mouse, controller].
@@ -48,6 +48,7 @@ const CONTROLS := [
 	["Choose station / place it", "[ ]  /  Enter", "D-pad Left, Right  /  X"],
 	["Inventory: pick up / put down", "Click", "A"],
 	["Inventory: send across / split", "Shift+click / right-click", "X / Y"],
+	["Take off (mission done, at the lander)", "T", "D-pad Up"],
 	["Pause menu", "Esc", "Start"],
 	["Quick save / load", "F5 / F9", "Pause menu"],
 ]
@@ -87,6 +88,7 @@ static func register_actions() -> void:
 	_btn("sprint", JOY_BUTTON_LEFT_STICK)
 	_btn("toggle_camera", JOY_BUTTON_RIGHT_STICK)
 	# D-pad and Start.
+	_btn("takeoff", JOY_BUTTON_DPAD_UP)
 	_btn("build_mode", JOY_BUTTON_DPAD_DOWN)
 	_btn("build_prev", JOY_BUTTON_DPAD_LEFT)
 	_btn("build_next", JOY_BUTTON_DPAD_RIGHT)

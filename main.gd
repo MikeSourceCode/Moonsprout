@@ -88,6 +88,7 @@ func _register_inputs() -> void:
 	_add_key_action("build_next", [KEY_BRACKETRIGHT])
 	_add_key_action("build_prev", [KEY_BRACKETLEFT])
 	_add_key_action("build_place", [KEY_ENTER, KEY_KP_ENTER])
+	_add_key_action("takeoff", [KEY_T])              # at the lander, once the mission is done
 	_add_key_action("eat", [KEY_H])                  # eat a hot meal
 	_add_key_action("quick_save", [KEY_F5])
 	_add_key_action("quick_load", [KEY_F9])
@@ -267,6 +268,26 @@ func _spawn_lander() -> void:
 var world: WorldState
 var gate: DarkGate
 var intro: Intro
+var takeoff: Takeoff
+
+
+## True while a cutscene owns the screen (the landing, or the leaving and its summary card).
+func cutscene_active() -> bool:
+	return (intro != null and not intro.done) or takeoff != null
+
+
+## Offered by the HUD once the mission is done. Needs the crew close to the lander.
+func start_takeoff() -> void:
+	if cutscene_active() or not Takeoff.objectives_met(get_tree()):
+		return
+	if not Takeoff.crew_gathered(get_tree(), lander):
+		get_tree().call_group("astronauts", "call_now")
+		hud.show_toast("Gather the whole crew at the lander first. They are on their way.")
+		return
+	takeoff = Takeoff.new()
+	takeoff.name = "Takeoff"
+	add_child(takeoff)                           # last, so it sees input first (Space skips)
+	takeoff.start(self)
 var build_mode: BuildMode
 
 func _spawn_world() -> void:
@@ -297,6 +318,7 @@ func _spawn_hud() -> void:
 	hud.camera_rig = cam_rig
 	hud.lander = lander
 	hud.switch_requested.connect(_cycle_lead)
+	hud.takeoff_requested.connect(start_takeoff)
 	add_child(hud)
 	hud.set_lead(player)
 
