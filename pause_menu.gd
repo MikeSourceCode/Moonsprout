@@ -18,6 +18,12 @@ var _master_slider: HSlider
 var _music_check: CheckButton
 var _music_label: Label
 var _music_slider: HSlider
+var _look_label: Label
+var _look_slider: HSlider
+var _dead_label: Label
+var _dead_slider: HSlider
+var _invert_check: CheckButton
+var _vibe_check: CheckButton
 
 
 func _ready() -> void:
@@ -46,6 +52,8 @@ func _ready() -> void:
 	_pages["main"] = _build_main_page()
 	_pages["slots"] = _build_slots_page()
 	_pages["settings"] = _build_settings_page()
+	_pages["controller"] = _build_controller_page()
+	_pages["controls"] = _build_controls_page()
 	for page_name in _pages:
 		stack.add_child(_pages[page_name])
 	_show_page("main")
@@ -73,17 +81,22 @@ func close() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not event.is_action_pressed("ui_cancel"):
-		return
 	if visible:
+		# Esc and the controller's B go back a page; Start (or Esc) closes from the top page.
+		if not (event.is_action_pressed("ui_cancel") or event.is_action_pressed("pause")):
+			return
 		if _page == "main":
 			close()
 		else:
-			_show_page("main")
+			_show_page(_parent_page())
 		get_viewport().set_input_as_handled()
-	elif not (main != null and main.hud != null and main.hud.is_open()):
-		open()                                       # the cargo panel closes itself on Esc instead
+	elif event.is_action_pressed("pause") and not (main != null and main.hud != null and main.hud.is_open()):
+		open()                                       # the cargo panel closes itself on Esc / B instead
 		get_viewport().set_input_as_handled()
+
+
+func _parent_page() -> String:
+	return "settings" if _page == "controller" else "main"
 
 
 # ---------------------------------------------------------------- pages
@@ -93,7 +106,7 @@ func _show_page(page_name: String) -> void:
 		(_pages[k] as Control).visible = (k == page_name)
 	if page_name == "slots":
 		_refresh_slots()
-	elif page_name == "settings":
+	elif page_name == "settings" or page_name == "controller":
 		_refresh_settings()
 	# keyboard users: focus the first button of the page
 	var first := _first_button(_pages[page_name])
@@ -101,9 +114,12 @@ func _show_page(page_name: String) -> void:
 		first.grab_focus.call_deferred()
 
 
-func _first_button(node: Node) -> Button:
+## The first control a pad or keyboard can focus: buttons, check boxes and sliders.
+func _first_button(node: Node) -> Control:
 	for c in node.get_children():
 		if c is Button and not (c as Button).disabled:
+			return c
+		if c is HSlider and (c as HSlider).editable:
 			return c
 		var inner := _first_button(c)
 		if inner != null:
@@ -136,9 +152,10 @@ func _build_main_page() -> Control:
 	box.add_child(_button("Save game", _open_slots.bind("save")))
 	box.add_child(_button("Load game", _open_slots.bind("load")))
 	box.add_child(_button("Settings", _show_page.bind("settings")))
+	box.add_child(_button("Controls", _show_page.bind("controls")))
 	box.add_child(_button("Quit", func() -> void: get_tree().quit()))
 	var hint := Label.new()
-	hint.text = "Esc resumes  |  F5 quick save  |  F9 quick load"
+	hint.text = "Esc or Start resumes  |  F5 quick save  |  F9 quick load"
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	hint.modulate = Color(1.0, 1.0, 1.0, 0.6)
 	box.add_child(hint)
@@ -180,17 +197,88 @@ func _build_settings_page() -> Control:
 	_music_slider.value_changed.connect(_on_music_volume_changed)
 	box.add_child(_music_slider)
 
+	box.add_child(_button("Controller settings", _show_page.bind("controller")))
 	box.add_child(_button("Back", func() -> void:
 		GameSettings.save_settings()
 		_show_page("main")))
 	return box
 
 
-func _make_slider() -> HSlider:
+func _build_controller_page() -> Control:
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 12)
+	box.add_child(_title("Controller"))
+	_look_label = Label.new()
+	box.add_child(_look_label)
+	_look_slider = _make_slider(40.0, 250.0, 5.0)
+	_look_slider.value_changed.connect(func(v: float) -> void:
+		GameSettings.set_look_sensitivity(v / 100.0)
+		_look_label.text = "Look sensitivity: %d%%" % int(v))
+	box.add_child(_look_slider)
+	_dead_label = Label.new()
+	box.add_child(_dead_label)
+	_dead_slider = _make_slider(5.0, 40.0, 1.0)
+	_dead_slider.value_changed.connect(func(v: float) -> void:
+		GameSettings.set_stick_deadzone(v / 100.0)
+		_dead_label.text = "Stick dead zone: %d%%" % int(v))
+	box.add_child(_dead_slider)
+	_invert_check = _make_check("Invert look up / down", func(on: bool) -> void:
+		GameSettings.set_invert_y(on)
+		GameSettings.save_settings())
+	box.add_child(_invert_check)
+	_vibe_check = _make_check("Vibration", func(on: bool) -> void:
+		GameSettings.set_vibration(on)
+		GameSettings.save_settings()
+		if on:
+			Gamepad.rumble(0.5, 0.5, 0.25))
+	box.add_child(_vibe_check)
+	box.add_child(_button("Controls list", _show_page.bind("controls")))
+	box.add_child(_button("Back", func() -> void:
+		GameSettings.save_settings()
+		_show_page("settings")))
+	return box
+
+
+func _build_controls_page() -> Control:
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 4)
+	box.add_child(_title("Controls"))
+	var grid := GridContainer.new()
+	grid.columns = 3
+	grid.add_theme_constant_override("h_separation", 24)
+	grid.add_theme_constant_override("v_separation", 3)
+	for h in ["", "Keyboard + mouse", "Controller"]:
+		var hl := Label.new()
+		hl.text = h
+		hl.modulate = Color(1.0, 0.85, 0.4)
+		grid.add_child(hl)
+	for row in Gamepad.CONTROLS:
+		for cell in row:
+			var l := Label.new()
+			l.text = cell
+			l.add_theme_font_size_override("font_size", 15)
+			grid.add_child(l)
+	box.add_child(grid)
+	var gap := Control.new()
+	gap.custom_minimum_size = Vector2(0.0, 8.0)
+	box.add_child(gap)
+	box.add_child(_button("Back", _show_page.bind("main")))
+	return box
+
+
+func _make_check(text: String, handler: Callable) -> CheckButton:
+	var c := CheckButton.new()
+	c.text = text
+	c.add_theme_font_size_override("font_size", 20)
+	c.toggled.connect(handler)
+	return c
+
+
+func _make_slider(lo := 0.0, hi := 100.0, step := 1.0) -> HSlider:
 	var s := HSlider.new()
-	s.min_value = 0.0
-	s.max_value = 100.0
-	s.step = 1.0
+	s.min_value = lo
+	s.max_value = hi
+	s.step = step
 	s.custom_minimum_size = Vector2(0.0, 28.0)
 	s.drag_ended.connect(func(_changed: bool) -> void: GameSettings.save_settings())
 	return s
@@ -203,6 +291,12 @@ func _refresh_settings() -> void:
 	_master_label.text = "Master volume: %d%%" % int(_master_slider.value)
 	_music_label.text = "Music volume: %d%%" % int(_music_slider.value)
 	_music_slider.editable = GameSettings.music_enabled
+	_look_slider.set_value_no_signal(roundf(GameSettings.look_sensitivity * 100.0))
+	_dead_slider.set_value_no_signal(roundf(GameSettings.stick_deadzone * 100.0))
+	_invert_check.set_pressed_no_signal(GameSettings.invert_y)
+	_vibe_check.set_pressed_no_signal(GameSettings.vibration)
+	_look_label.text = "Look sensitivity: %d%%" % int(_look_slider.value)
+	_dead_label.text = "Stick dead zone: %d%%" % int(_dead_slider.value)
 
 
 func _on_master_changed(v: float) -> void:

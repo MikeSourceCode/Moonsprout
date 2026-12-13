@@ -23,7 +23,31 @@ Small 3D lunar platformer prototype: astronauts on the moon, with farming and hy
 - F: call the others (they skip their reaction delay and run to the lead).
 - Esc: pause menu (Resume, Save, Load, Settings, Quit). F5 quick save, F9 quick load.
 - Settings: master volume, music on/off, music volume. Kept in `user://settings.cfg`.
+- Settings also hold the controller options (look sensitivity, stick dead zone, invert look, vibration).
 - The bar under the camera button shows how long the jump boost is still active.
+
+## Xbox controller
+Plug in a pad and play; the on-screen hints switch to controller names as soon as you touch it,
+and back when you touch the keyboard or mouse. The full list is also in the pause menu (Controls).
+
+| Action | Controller |
+|---|---|
+| Move (analog, a gentle push walks slowly) | Left stick |
+| Look (free-look with a response curve) | Right stick |
+| Jump / duck, long jump, ground pound | A / B |
+| Use, open, repair (and place, in build mode) | X |
+| Bag | Y |
+| Skill (hold) / call the crew | RT / LT |
+| Switch character / eat a hot meal | RB / LB |
+| Camera: shoulder or third person | R3 (press right stick) |
+| Build mode / previous, next station | D-pad down / D-pad left, right |
+| Pause menu (B goes back inside menus) | Start |
+| Inventory: pick up and put down / send across / split | A / X / Y (D-pad moves the cursor) |
+
+- Code: `gamepad.gd` (bindings, look curve, hints, rumble). Look speed, dead zone, invert and vibration
+  are in `GameSettings` and the pause menu (Settings > Controller settings).
+- Rumble on damage, ground pound, building, repairing a beacon and the gate opening.
+- Tests: `tests/t_gamepad.gd`.
 
 ## Drones, loot and health
 - `drone.gd`: **harvesters** (small, harmless, work around a site, run when you get close) and **guards**
@@ -138,7 +162,8 @@ broken save.
 - `hud.gd` right-side buttons, crew card, lander prompt
 - `items.gd`, `inventory.gd`, `inventory_panel.gd` items, grid logic and the drag-and-drop screen
 - `lander.gd` the lunar module
-- `settings.gd` audio buses and volume settings
+- `settings.gd` audio buses, volume and controller settings
+- `gamepad.gd` Xbox controller bindings, free-look, hints, rumble
 - `save_game.gd` save slots (JSON), the `saveable` convention
 - `pause_menu.gd` Esc menu: save, load, settings
 - `tests/` headless tests and `run_tests.sh`

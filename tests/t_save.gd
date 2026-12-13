@@ -133,7 +133,10 @@ func _run() -> void:
 	ev.pressed = true
 	pm._unhandled_input(ev)
 	_check("Esc closes the menu and resumes", not paused and not pm.is_open())
-	pm._unhandled_input(ev)
+	var pev := InputEventAction.new()
+	pev.action = "pause"                 # Esc and the controller's Start are both bound to it
+	pev.pressed = true
+	pm._unhandled_input(pev)
 	_check("Esc opens it", paused and pm.is_open())
 	pm._open_slots("save")
 	await process_frame

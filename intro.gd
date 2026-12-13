@@ -68,6 +68,7 @@ func start(main: Node3D) -> void:
 	lander = main.lander
 	_L = lander.global_transform
 	_rig_cam = main.cam_rig.camera
+	main.cam_rig.stick_look = false
 	if main.hud != null:
 		main.hud.visible = false
 	for a in crew:
@@ -101,6 +102,11 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
 		var k := (event as InputEventKey).keycode
 		if k == KEY_SPACE or k == KEY_ENTER or k == KEY_KP_ENTER or k == KEY_ESCAPE:
+			get_viewport().set_input_as_handled()
+			skip()
+	elif event is InputEventJoypadButton and event.pressed:
+		var b := (event as InputEventJoypadButton).button_index
+		if b == JOY_BUTTON_A or b == JOY_BUTTON_START or b == JOY_BUTTON_B:
 			get_viewport().set_input_as_handled()
 			skip()
 
@@ -257,6 +263,7 @@ func finish() -> void:
 	if game.cam_rig != null:
 		_rig_cam.make_current()
 		game.cam_rig.restore(fwd, -0.25)
+		game.cam_rig.stick_look = true
 	if game.hud != null:
 		game.hud.visible = true
 	_layer.queue_free()
@@ -287,7 +294,7 @@ func _build_overlay() -> void:
 	_title.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_layer.add_child(_title)
 	_hint = Label.new()
-	_hint.text = "Space to skip"
+	_hint.text = "Space to skip" if not Gamepad.using_pad else "A to skip"
 	_hint.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
 	_hint.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	_hint.grow_vertical = Control.GROW_DIRECTION_BEGIN

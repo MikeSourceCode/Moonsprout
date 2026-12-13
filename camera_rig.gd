@@ -39,6 +39,7 @@ var _up := Vector3.UP            # surface normal the heading was last made flat
 var _pitch := -0.3
 var _looking := false
 var _glide := 0.0
+var stick_look := true           # right-stick free-look; the intro turns it off
 
 
 func _ready() -> void:
@@ -137,6 +138,12 @@ func _process(delta: float) -> void:
 
 	var up := _surface_up()
 	_carry_heading(up)
+	if stick_look:
+		var look := Gamepad.look_delta(delta)
+		if look != Vector2.ZERO:
+			# Same signs as the mouse: right = clockwise seen from above, down = pitch down.
+			_heading = _heading.rotated(_up, -look.x)
+			_pitch = clampf(_pitch - look.y, PITCH_MIN, PITCH_MAX)
 
 	# Follow with smoothing; lower the pivot while ducking.
 	var smooth := FOLLOW_SMOOTH

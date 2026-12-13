@@ -73,6 +73,8 @@ func _show() -> void:
 	visible = true
 	_center()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	if Gamepad.using_pad and not _slots.is_empty():
+		(_slots[0] as Control).grab_focus.call_deferred()      # the D-pad / stick moves from here
 
 
 func _ordered(astronauts: Array) -> Array:
@@ -189,8 +191,12 @@ func _rebuild(title: String) -> void:
 	_hint = Label.new()
 	if ship != null:
 		_hint.text = "Drag or click to move  |  Shift+click: send to ship/bag  |  Right-click: split  |  Esc or E: close"
+		if Gamepad.using_pad:
+			_hint.text = "D-pad: choose  |  A: pick up / put down  |  X: send to ship/bag  |  Y: split  |  B: close"
 	else:
 		_hint.text = "Drag or click to move  |  Right-click: split  |  Esc or I: close"
+		if Gamepad.using_pad:
+			_hint.text = "D-pad: choose  |  A: pick up / put down  |  Y: split  |  B: close"
 	_hint.add_theme_font_size_override("font_size", 13)
 	_hint.modulate = Color(1, 1, 1, 0.7)
 	col.add_child(_hint)
@@ -240,6 +246,9 @@ class InventorySlot extends Control:
 	func _ready() -> void:
 		custom_minimum_size = Vector2(InventoryPanel.SLOT, InventoryPanel.SLOT)
 		mouse_filter = Control.MOUSE_FILTER_STOP
+		focus_mode = Control.FOCUS_ALL                 # so a controller (or the arrow keys) can reach it
+		focus_entered.connect(queue_redraw)
+		focus_exited.connect(queue_redraw)
 		inv.changed.connect(refresh)
 		refresh()
 
@@ -253,6 +262,8 @@ class InventorySlot extends Control:
 		draw_rect(r, Color(0.08, 0.09, 0.12, 0.9))
 		var picked: bool = not panel.held.is_empty() and panel.held["inv"] == inv and panel.held["index"] == index
 		draw_rect(r, Color(1.0, 0.85, 0.3) if picked else Color(0.35, 0.38, 0.45), false, 2.0 if picked else 1.0)
+		if has_focus():
+			draw_rect(r.grow(-1.0), Color(0.45, 0.85, 1.0), false, 3.0)
 		var s: Dictionary = inv.get_slot(index)
 		if s.is_empty():
 			return
@@ -266,6 +277,19 @@ class InventorySlot extends Control:
 		draw_string(font, Vector2(1.0, size.y - 4.0), cnt, HORIZONTAL_ALIGNMENT_RIGHT, size.x - 4.0, 13, Color.WHITE)
 
 	func _gui_input(event: InputEvent) -> void:
+		# Controller / keyboard: A picks up and puts down, X sends across, Y splits.
+		if event.is_action_pressed("ui_accept"):
+			panel.click(inv, index)
+			accept_event()
+			return
+		if event.is_action_pressed("inv_quick"):
+			panel.quick_move(inv, index)
+			accept_event()
+			return
+		if event.is_action_pressed("inv_split"):
+			panel.split(inv, index)
+			accept_event()
+			return
 		var mb := event as InputEventMouseButton
 		if mb == null or not mb.pressed:
 			return

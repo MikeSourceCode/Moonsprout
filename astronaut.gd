@@ -343,6 +343,8 @@ func _lead_step(delta: float, up: Vector3) -> void:
 			_pound_recover = POUND_RECOVER
 			_puff(1.0)
 			ground_pounded.emit(global_position, POUND_RADIUS)
+			if is_lead:
+				Gamepad.rumble(0.2, 1.0, 0.25)
 			get_tree().call_group("shockwave_listeners", "on_shockwave", global_position, POUND_RADIUS)
 		elif pre_vy < -LAND_DUST_SPEED:
 			_puff(clampf(-pre_vy / 6.0, 0.35, 1.0))     # landing: dust, bigger for harder landings
@@ -593,6 +595,8 @@ func take_damage(amount: int, from_pos: Vector3) -> bool:
 		away = any_tangent(up)
 	velocity += away * 7.0 + up * 2.5
 	Role.spark_burst(get_parent(), global_position + up, up, Color(1.0, 0.3, 0.2))
+	if is_lead:
+		Gamepad.rumble(0.6, 0.8, 0.3)
 	if health <= 0:
 		faint()
 	return true

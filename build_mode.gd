@@ -25,6 +25,7 @@ var _refresh_t := 0.0
 
 
 func _ready() -> void:
+	add_to_group("build_mode")
 	layer = 12
 	_build_ui()
 	_panel.visible = false
@@ -42,7 +43,7 @@ func set_active(on: bool) -> void:
 	if on:
 		var p := lead()
 		if p == null or not p.role.can(&"build"):
-			get_tree().call_group("hud", "show_toast", "Only the Engineer can build. Press Tab to switch.")
+			get_tree().call_group("hud", "show_toast", "Only the Engineer can build. Switch character (%s)." % Gamepad.hint("switch_character"))
 			return
 	if on == active:
 		return
@@ -118,6 +119,7 @@ func place() -> Station:
 	var p := lead()
 	var st: Station = main_node.world.place_station(kind, spot(), -SphereWalker.tangent(p.heading, p.get_up()))
 	p.model.play_swing()
+	Gamepad.rumble(0.3, 0.5, 0.15)
 	get_tree().call_group("hud", "show_toast", "Built: %s" % Station.RECIPES[kind]["name"])
 	_refresh_ui()
 	return st
@@ -146,6 +148,8 @@ func _process(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if get_tree().paused:
+		return
 	if event.is_action_pressed("build_mode"):
 		toggle()
 		get_viewport().set_input_as_handled()

@@ -73,7 +73,7 @@ func display_name() -> String:
 func prompt_text(user: Astronaut) -> String:
 	if not user.role.can(use_skill()):
 		return "%s  (only the %s can operate this)" % [display_name(), SKILL_ROLE.get(use_skill(), "crew")]
-	return "[E]  %s" % _action_text(user)
+	return "%s  %s" % [Gamepad.hint("interact"), _action_text(user)]
 
 
 func _action_text(_user: Astronaut) -> String:

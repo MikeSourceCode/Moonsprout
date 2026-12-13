@@ -1,0 +1,179 @@
+extends SceneTree
+## Controller support: bindings, free-look, dead zone, settings round trip, pause menu, hint switching.
+var fails := 0
+var main: Node
+func _check(name: String, ok: bool, extra := "") -> void:
+	if not ok: fails += 1
+	print("%s %s %s" % ["ok  " if ok else "FAIL", name, extra])
+func _f(n: int) -> void:
+	for i in n:
+		await physics_frame
+func _axis(axis: JoyAxis, v: float) -> void:
+	var e := InputEventJoypadMotion.new()
+	e.axis = axis
+	e.axis_value = v
+	Input.parse_input_event(e)
+func _button(b: JoyButton, down: bool) -> void:
+	var e := InputEventJoypadButton.new()
+	e.button_index = b
+	e.pressed = down
+	Input.parse_input_event(e)
+func _initialize() -> void:
+	_run()
+
+func _has_pad_event(action: String) -> bool:
+	for e in InputMap.action_get_events(action):
+		if e is InputEventJoypadButton or e is InputEventJoypadMotion:
+			return true
+	return false
+
+func _run() -> void:
+	GameSettings.path = "user://t_gamepad_settings.cfg"
+	Intro.forced = 0
+	main = load("res://main.tscn").instantiate()
+	root.add_child(main)
+	current_scene = main
+	await _f(10)
+
+	for a in ["move_forward", "move_back", "move_left", "move_right", "look_left", "look_right", "look_up", "look_down",
+			"jump", "duck", "interact", "inventory", "skill", "call_companions", "switch_character", "eat",
+			"toggle_camera", "build_mode", "build_next", "build_prev", "build_place", "pause", "inv_quick", "inv_split"]:
+		_check("%s has a controller binding" % a, _has_pad_event(a))
+	var n_before := InputMap.action_get_events("jump").size()
+	Gamepad.register_actions()
+	_check("registering twice adds nothing", InputMap.action_get_events("jump").size() == n_before)
+	_check("keyboard binding kept", InputMap.action_get_events("jump").any(func(e): return e is InputEventKey))
+
+	# --- left stick moves the lead, a gentle push is slower
+	var lead: Astronaut = main.player
+	var cam: CameraRig = main.cam_rig
+	_axis(JOY_AXIS_LEFT_Y, -1.0)
+	await _f(30)
+	var fast := Vector3(lead.velocity.x, 0.0, lead.velocity.z).length()
+	var up := lead.get_up()
+	var v_full := (lead.velocity - up * lead.velocity.dot(up)).length()
+	_axis(JOY_AXIS_LEFT_Y, -0.4)
+	await _f(60)
+	var v_soft := (lead.velocity - up * lead.velocity.dot(up)).length()
+	_check("left stick moves", v_full > 1.0, str(v_full))
+	_check("a gentle push is slower", v_soft < v_full * 0.8, "%.2f < %.2f" % [v_soft, v_full])
+	_axis(JOY_AXIS_LEFT_Y, 0.0)
+	await _f(30)
+
+	# --- right stick looks; dead zone ignored
+	var h0 := cam._heading
+	_axis(JOY_AXIS_RIGHT_X, 0.1)
+	await _f(30)
+	_check("inside the dead zone does nothing", Gamepad.look_delta(1.0) == Vector2.ZERO and cam._heading.angle_to(h0) < 0.05, "%s %.3f" % [Gamepad.look_delta(1.0), cam._heading.angle_to(h0)])
+	_axis(JOY_AXIS_RIGHT_X, 1.0)
+	await _f(30)
+	var turned := h0.angle_to(cam._heading)
+	_check("full right stick turns the camera", turned > 0.5, "%.2f rad in .5 s" % turned)
+	_check("right stick turns clockwise (right)", h0.cross(cam._heading).dot(cam._up) < 0.0)
+	_axis(JOY_AXIS_RIGHT_X, 0.5)
+	var h1 := cam._heading
+	await _f(30)
+	var half := h1.angle_to(cam._heading)
+	_check("response curve: half stick is well under half speed", half < turned * 0.45, "%.2f vs %.2f" % [half, turned])
+	_axis(JOY_AXIS_RIGHT_X, 0.0)
+
+	# --- up / down and invert
+	var p0 := cam._pitch
+	_axis(JOY_AXIS_RIGHT_Y, 1.0)
+	await _f(20)
+	_check("stick down looks down", cam._pitch < p0)
+	_axis(JOY_AXIS_RIGHT_Y, 0.0)
+	await _f(2)
+	GameSettings.set_invert_y(true)
+	p0 = cam._pitch
+	_axis(JOY_AXIS_RIGHT_Y, 1.0)
+	await _f(20)
+	_check("invert flips it", cam._pitch > p0)
+	_axis(JOY_AXIS_RIGHT_Y, 0.0)
+	GameSettings.set_invert_y(false)
+
+	# --- sensitivity scales the speed
+	_axis(JOY_AXIS_RIGHT_X, 1.0)
+	await _f(2)
+	GameSettings.set_look_sensitivity(2.0)
+	var d2 := Gamepad.look_delta(1.0).length()
+	GameSettings.set_look_sensitivity(1.0)
+	var d1 := Gamepad.look_delta(1.0).length()
+	_axis(JOY_AXIS_RIGHT_X, 0.0)
+	_check("sensitivity doubles the look speed", absf(d2 - 2.0 * d1) < 0.01, "%.3f %.3f" % [d1, d2])
+	await _f(2)
+
+	# --- settings round trip
+	GameSettings.set_look_sensitivity(1.7)
+	GameSettings.set_stick_deadzone(0.3)
+	GameSettings.set_invert_y(true)
+	GameSettings.set_vibration(false)
+	GameSettings.save_settings()
+	GameSettings.set_look_sensitivity(1.0)
+	GameSettings.set_stick_deadzone(0.18)
+	GameSettings.set_invert_y(false)
+	GameSettings.set_vibration(true)
+	GameSettings._loaded = false
+	GameSettings.load_settings()
+	_check("settings round trip", is_equal_approx(GameSettings.look_sensitivity, 1.7) and is_equal_approx(GameSettings.stick_deadzone, 0.3)
+		and GameSettings.invert_y and not GameSettings.vibration)
+	_check("dead zone is applied to the actions", is_equal_approx(InputMap.action_get_deadzone("look_left"), 0.3))
+	GameSettings.set_look_sensitivity(1.0)
+	GameSettings.set_stick_deadzone(0.18)
+	GameSettings.set_invert_y(false)
+	GameSettings.set_vibration(true)
+	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://t_gamepad_settings.cfg"))
+
+	# --- hints follow the device
+	Gamepad.note_event(InputEventKey.new())
+	_check("keyboard hint", Gamepad.hint("interact") == "[E]")
+	var jb := InputEventJoypadButton.new()
+	jb.button_index = JOY_BUTTON_A
+	Gamepad.note_event(jb)
+	_check("controller hint", Gamepad.hint("interact") == "(X)")
+	await _f(3)
+	_check("HUD relabels the bag button", main.hud._bag_b.text.contains("(Y)"), main.hud._bag_b.text)
+	_check("help line changes", main.hud._controls_label.text.contains("R-stick"))
+
+	# --- pause menu: Start opens, B in gameplay does not
+	var pm: PauseMenu = main.pause_menu
+	_button(JOY_BUTTON_B, true)
+	await _f(3)
+	_button(JOY_BUTTON_B, false)
+	_check("B in gameplay does not pause", not pm.visible)
+	_button(JOY_BUTTON_START, true)
+	await _f(3)
+	_button(JOY_BUTTON_START, false)
+	_check("Start opens the pause menu", pm.visible and paused)
+	pm._show_page("controller")
+	await _f(3)
+	_check("controller page has a focused control", root.gui_get_focus_owner() != null, str(root.gui_get_focus_owner()))
+	_button(JOY_BUTTON_B, true)
+	await _f(3)
+	_button(JOY_BUTTON_B, false)
+	_check("B goes back to settings", pm.visible and pm._page == "settings", pm._page)
+	pm._show_page("controls")
+	await _f(2)
+	_check("controls page exists", pm._pages.has("controls"))
+	_button(JOY_BUTTON_START, true)
+	await _f(3)
+	_button(JOY_BUTTON_START, false)
+	_check("Start closes it from a sub-page? (goes back)", pm._page == "main" or not pm.visible)
+	if pm.visible:
+		_button(JOY_BUTTON_START, true)
+		await _f(3)
+		_button(JOY_BUTTON_START, false)
+	_check("closed again, game running", not pm.visible and not paused)
+
+	# --- inventory slots reachable by a controller
+	main.hud.inventory_panel.open_personal(lead)
+	await _f(3)
+	var slot = main.hud.inventory_panel._slots[0]
+	_check("inventory slots are focusable", slot.focus_mode == Control.FOCUS_ALL)
+	slot.grab_focus()
+	await _f(2)
+	_check("slot takes focus", slot.has_focus())
+	main.hud.inventory_panel.close()
+
+	print("RESULT %d failures" % fails)
+	quit(fails)

@@ -18,6 +18,10 @@ const SFX_BUS := &"SFX"
 static var master_volume := 1.0       # 0..1 linear
 static var music_enabled := true
 static var music_volume := 1.0        # 0..1 linear, on top of the master volume
+static var look_sensitivity := 1.0    # multiplier on the right-stick look speed
+static var stick_deadzone := 0.18     # 0.05..0.40, how far a stick must move before it counts
+static var invert_y := false          # right stick up looks down
+static var vibration := true          # rumble on hits, landings and finished jobs
 static var _loaded := false
 
 
@@ -41,6 +45,10 @@ static func load_settings() -> void:
 		master_volume = clampf(float(cfg.get_value("audio", "master_volume", 1.0)), 0.0, 1.0)
 		music_enabled = bool(cfg.get_value("audio", "music_enabled", true))
 		music_volume = clampf(float(cfg.get_value("audio", "music_volume", 1.0)), 0.0, 1.0)
+		look_sensitivity = clampf(float(cfg.get_value("controller", "look_sensitivity", 1.0)), 0.4, 2.5)
+		stick_deadzone = clampf(float(cfg.get_value("controller", "stick_deadzone", 0.18)), 0.05, 0.4)
+		invert_y = bool(cfg.get_value("controller", "invert_y", false))
+		vibration = bool(cfg.get_value("controller", "vibration", true))
 	apply()
 
 
@@ -49,6 +57,10 @@ static func save_settings() -> void:
 	cfg.set_value("audio", "master_volume", master_volume)
 	cfg.set_value("audio", "music_enabled", music_enabled)
 	cfg.set_value("audio", "music_volume", music_volume)
+	cfg.set_value("controller", "look_sensitivity", look_sensitivity)
+	cfg.set_value("controller", "stick_deadzone", stick_deadzone)
+	cfg.set_value("controller", "invert_y", invert_y)
+	cfg.set_value("controller", "vibration", vibration)
 	cfg.save(path)
 
 
@@ -67,11 +79,29 @@ static func set_music_volume(value: float) -> void:
 	apply()
 
 
+static func set_look_sensitivity(value: float) -> void:
+	look_sensitivity = clampf(value, 0.4, 2.5)
+
+
+static func set_stick_deadzone(value: float) -> void:
+	stick_deadzone = clampf(value, 0.05, 0.4)
+	Gamepad.apply_deadzones()
+
+
+static func set_invert_y(on: bool) -> void:
+	invert_y = on
+
+
+static func set_vibration(on: bool) -> void:
+	vibration = on
+
+
 ## Push the current values onto the audio buses.
 static func apply() -> void:
 	ensure_buses()
 	_set_bus(&"Master", master_volume, false)
 	_set_bus(MUSIC_BUS, music_volume, not music_enabled)
+	Gamepad.apply_deadzones()
 
 
 static func _set_bus(bus_name: StringName, linear: float, muted: bool) -> void:

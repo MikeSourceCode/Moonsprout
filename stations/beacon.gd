@@ -64,7 +64,7 @@ func prompt_text(user: Astronaut) -> String:
 		return "%s: online" % display_name()
 	if not user.role.can(use_skill()):
 		return "%s  (only the %s can repair this)" % [display_name(), SKILL_ROLE.get(use_skill(), "crew")]
-	return "[E]  %s" % _action_text(user)
+	return "%s  %s" % [Gamepad.hint("interact"), _action_text(user)]
 
 
 func _action_text(_user: Astronaut) -> String:
@@ -92,6 +92,7 @@ func _operate(user: Astronaut) -> String:
 	for id in reward:
 		give(user, id, int(reward[id]))
 	fixed = true
+	Gamepad.rumble(0.4, 0.6, 0.3)
 	_refresh()
 	var done := 0
 	for b in get_tree().get_nodes_in_group("beacons"):

@@ -87,6 +87,7 @@ func _open() -> void:
 	_open_amount = 0.0
 	if wall != null:
 		wall.collision_layer = 0
+	Gamepad.rumble(0.5, 0.7, 0.6)
 	get_tree().call_group("hud", "show_toast", "The dark-side gate is open!")
 
 

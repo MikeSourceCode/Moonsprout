@@ -15,6 +15,10 @@ var _hearts: HeartBar
 var _bar_shown := 0.0
 var _skill_button: Button
 var _crew_label: Label
+var _switch_b: Button
+var _bag_b: Button
+var _controls_label: Label
+var _hints_pad := false      # which hint set the buttons currently show
 var _mission_label: Label
 var _mission_clock := 0.0
 var _portrait: TextureRect
@@ -47,7 +51,8 @@ func _ready() -> void:
 	root.add_child(box)
 
 	var switch_b := Button.new()
-	switch_b.text = "SWITCH  [Tab]"
+	_switch_b = switch_b
+	switch_b.text = "SWITCH  " + Gamepad.hint("switch_character")
 	switch_b.focus_mode = Control.FOCUS_NONE
 	switch_b.custom_minimum_size = Vector2(170.0, 56.0)
 	switch_b.add_theme_font_size_override("font_size", 20)
@@ -59,7 +64,8 @@ func _ready() -> void:
 	box.add_child(_make_action_button("JUMP", &"jump"))
 	box.add_child(_make_action_button("DUCK", &"duck"))
 	var bag_b := Button.new()
-	bag_b.text = "BAG  [I]"
+	_bag_b = bag_b
+	bag_b.text = "BAG  " + Gamepad.hint("inventory")
 	bag_b.focus_mode = Control.FOCUS_NONE
 	bag_b.custom_minimum_size = Vector2(170.0, 44.0)
 	bag_b.add_theme_font_size_override("font_size", 20)
@@ -127,7 +133,7 @@ func _ready() -> void:
 
 	# Lander prompt, bottom centre. Also a button, so touch screens can use it.
 	_prompt = Button.new()
-	_prompt.text = "[E]  Open lander cargo bay"
+	_prompt.text = Gamepad.hint("interact") + "  Open lander cargo bay"
 	_prompt.focus_mode = Control.FOCUS_NONE
 	_prompt.custom_minimum_size = Vector2(320.0, 52.0)
 	_prompt.add_theme_font_size_override("font_size", 22)
@@ -142,7 +148,8 @@ func _ready() -> void:
 
 	# Controls label, bottom left.
 	var label := Label.new()
-	label.text = "WASD move | Space jump | C duck | Q skill | Tab switch | E use | V camera | F call | RMB look\nI bag | B build (engineer) | H eat | Esc menu | F5 quick save | F9 quick load"
+	_controls_label = label
+	label.text = Gamepad.controls_text()
 	label.anchor_left = 0.0
 	label.anchor_right = 0.0
 	label.anchor_top = 1.0
@@ -207,10 +214,23 @@ func set_lead(astronaut: Astronaut) -> void:
 		_portrait.texture = load(path) if path != "" and ResourceLoader.exists(path) else null
 		_portrait.visible = _portrait.texture != null
 	_crew_label.add_theme_color_override("font_color", astronaut.role.accent.lightened(0.35))
-	_skill_button.text = "%s  [Q]" % astronaut.role.tool_name
+	_skill_button.text = "%s  %s" % [astronaut.role.tool_name, Gamepad.hint("skill")]
+
+
+## Re-word every key hint when the player picks up the other kind of device.
+func _refresh_hints() -> void:
+	_hints_pad = Gamepad.using_pad
+	if _switch_b != null:
+		_switch_b.text = "SWITCH  " + Gamepad.hint("switch_character")
+		_bag_b.text = "BAG  " + Gamepad.hint("inventory")
+		_controls_label.text = Gamepad.controls_text()
+	if player != null and _skill_button != null:
+		_skill_button.text = "%s  %s" % [player.role.tool_name, Gamepad.hint("skill")]
 
 
 func _process(delta: float) -> void:
+	if _hints_pad != Gamepad.using_pad:
+		_refresh_hints()
 	if player == null or _jump_bar == null:
 		return
 	var target := player.jump_hold_ratio
@@ -225,11 +245,13 @@ func _process(delta: float) -> void:
 	_near = _nearest_interactable()
 	_prompt.visible = not inventory_panel.visible and _near != null
 	if _prompt.visible:
-		_prompt.text = "[E]  Open lander cargo bay" if _near == lander else _near.prompt_text(player)
+		_prompt.text = (Gamepad.hint("interact") + "  Open lander cargo bay") if _near == lander else _near.prompt_text(player)
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("interact"):
+		if _building():
+			return                       # X places the station then (build mode listens for it)
 		if inventory_panel.visible:
 			inventory_panel.close()
 		elif _prompt.visible:
@@ -241,6 +263,13 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif inventory_panel.visible and event.is_action_pressed("ui_cancel"):
 		inventory_panel.close()
 		get_viewport().set_input_as_handled()
+
+
+func _building() -> bool:
+	for b in get_tree().get_nodes_in_group("build_mode"):
+		if b.active:
+			return true
+	return false
 
 
 func _make_action_button(text: String, action: StringName, height := 100.0, font := 28) -> Button:

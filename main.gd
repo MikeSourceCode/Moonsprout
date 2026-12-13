@@ -91,6 +91,8 @@ func _register_inputs() -> void:
 	_add_key_action("eat", [KEY_H])                  # eat a hot meal
 	_add_key_action("quick_save", [KEY_F5])
 	_add_key_action("quick_load", [KEY_F9])
+	GameSettings.load_settings()                      # dead zones need the saved values
+	Gamepad.register_actions()                        # controller buttons and sticks
 
 
 func _add_key_action(action: StringName, keys: Array) -> void:
@@ -100,6 +102,11 @@ func _add_key_action(action: StringName, keys: Array) -> void:
 		var ev := InputEventKey.new()
 		ev.physical_keycode = k as Key
 		InputMap.action_add_event(action, ev)
+
+
+## Every input event passes here first, so the on-screen hints can follow the last device used.
+func _input(event: InputEvent) -> void:
+	Gamepad.note_event(event)
 
 
 # ---------------------------------------------------------------- environment
@@ -296,6 +303,8 @@ func _spawn_hud() -> void:
 
 # ---------------------------------------------------------------- runtime input
 func _unhandled_input(event: InputEvent) -> void:
+	if get_tree().paused:
+		return
 	if event.is_action_pressed("call_companions"):
 		get_tree().call_group("astronauts", "call_now")
 	elif event.is_action_pressed("switch_character"):
