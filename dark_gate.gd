@@ -46,6 +46,7 @@ func setup(wall_body: StaticBody3D, travel_dir: Vector3, distance: float) -> voi
 func _ready() -> void:
 	add_to_group("saveable")
 	add_to_group("dark_gate")
+	add_to_group("stage_goal")            # the stage objective, whatever the planet (see goal.gd)
 	_build_curtain()
 	_build_pylons()
 

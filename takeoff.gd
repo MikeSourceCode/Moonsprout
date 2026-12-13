@@ -36,6 +36,7 @@ var game: Node3D
 var crew: Array[Astronaut] = []
 var lander: Lander
 var cam: Camera3D
+var _props: Array = []
 
 var _L := Transform3D.IDENTITY     # the lander's parked transform
 var _start: Array[Vector3] = []    # where each crew member stood when we began
@@ -56,7 +57,7 @@ static func objectives_met(tree: SceneTree) -> bool:
 	for b in beacons:
 		if not b.fixed:
 			return false
-	var g := tree.get_first_node_in_group("dark_gate")
+	var g := tree.get_first_node_in_group("stage_goal")
 	return g != null and g.finished
 
 
@@ -85,6 +86,9 @@ func start(main: Node3D) -> void:
 		a.script_speed = 0.0
 		_start.append(a.global_position)
 		_walk_time.append(clampf(a.global_position.distance_to(foot) / WALK_SPEED, 0.2, CLIMB_START[0] - 0.2))
+	for st in main.get_tree().get_nodes_in_group("stations"):
+		if st is Node3D and st.visible:
+			_props.append({"node": st, "xf": st.global_transform, "scale": st.scale})
 	cam = Camera3D.new()
 	cam.fov = 52.0
 	cam.far = 4000.0
@@ -141,6 +145,7 @@ func apply(time: float) -> void:
 	lander.set_cargo_progress(1.0 - clampf((time - T_PROPS) / PROPS_TIME, 0.0, 1.0))
 	lander.set_ladder(1.0 - smoothstep(T_LADDER, T_LADDER + 1.2, time))
 	lander.set_hatch(1.0 - smoothstep(T_HATCH, T_HATCH + 1.2, time))
+	_place_props(time)
 	var burn := 0.0
 	if time >= T_IGNITE:
 		burn = lerpf(0.3, 1.0, smoothstep(T_IGNITE, T_LIFT, time))
@@ -152,6 +157,28 @@ func apply(time: float) -> void:
 	_place_camera(time)
 	_fade.color.a = smoothstep(T_FADE, T_BLACK, time)
 	_hint.modulate.a = 0.7 * (1.0 - _fade.color.a)
+
+
+## The crew's stations and beacons are carried to the hatch: each one lifts, arcs over and shrinks away,
+## staggered one after another. A pure function of time like everything else here.
+func _place_props(time: float) -> void:
+	var n := _props.size()
+	if n == 0:
+		return
+	var hatch := _L * Vector3(0.0, 1.6, 0.0)
+	for i in n:
+		var p: Dictionary = _props[i]
+		var node: Node3D = p["node"]
+		if not is_instance_valid(node):
+			continue
+		var start_t := T_PROPS + (PROPS_TIME - 1.2) * float(i) / maxf(1.0, float(n - 1))
+		var k := clampf((time - start_t) / 1.2, 0.0, 1.0)
+		var xf: Transform3D = p["xf"]
+		var e := k * k * (3.0 - 2.0 * k)
+		var pos := xf.origin.lerp(hatch, e) + _L.basis.y * (sin(e * PI) * 3.0)
+		node.global_transform = Transform3D(xf.basis, pos)
+		node.scale = (p["scale"] as Vector3) * maxf(1.0 - e, 0.001)
+		node.visible = k < 1.0
 
 
 ## Height of the lander above its parked spot: still, a brief shudder on ignition, then a 3 s climb.
@@ -230,6 +257,8 @@ func finish() -> void:
 	if done:
 		return
 	apply(T_END)
+	StageDef.mark_finished(StageDef.current_id())
+	StageDef.carry = capture_carry(game)
 	lander.set_thrust(0.0, T_END)                      # the engine roar stops with the picture
 	done = true
 	for a in crew:
@@ -240,6 +269,19 @@ func finish() -> void:
 	_build_card()
 	game.get_tree().paused = true
 	finished.emit()
+
+
+## What goes with the crew to the next world: the ship's cargo, each bag, blueprints and research.
+static func capture_carry(main: Node3D) -> Dictionary:
+	var bags := {}
+	for a in main.crew:
+		bags[String(a.role.id)] = a.inventory.to_array()
+	var unlocked: Array = []
+	for k in main.world.unlocked:
+		if main.world.unlocked[k]:
+			unlocked.append(k)
+	return {"ship": main.lander.inventory.to_array(), "bags": bags, "unlocked": unlocked,
+		"research": main.world.research_points}
 
 
 func summary() -> Dictionary:
@@ -302,6 +344,8 @@ func _build_card() -> void:
 
 
 func _play_again(stage_id: String) -> void:
+	if StageDef.next_id(StageDef.current_id()) == "":
+		StageDef.reset_trip()                              # the trip is over: start fresh
 	StageDef.current = stage_id
 	var tree := game.get_tree()
 	tree.paused = false

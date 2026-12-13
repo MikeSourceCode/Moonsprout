@@ -17,6 +17,14 @@ const DEFS := {
 		"name": "Moon",
 		"tagline": "Grey dust, long shadows, Earth overhead.",
 		"gravity_scale": 1.0,
+		"mission_title": "open the dark-side gate",
+		"beacons": ["relay", "power", "survey", "sample", "decode"],
+		"gate": true,                        # the shadow wall and the dark-side gate (otherwise a Goal)
+		"goal": {},
+		"grip": 1.0,                         # 1 = normal; small = slippery
+		"weather": {},
+		"finds": {},                         # item -> total count lying about at the start
+		"sprites": 0,                        # harmless glitter sprites following the crew
 		"earth": true,                       # the textured Earth hangs in the sky
 		"stars": true,
 		"soil_light": Color(0.60, 0.59, 0.56), "soil_dark": Color(0.34, 0.33, 0.32),
@@ -34,6 +42,14 @@ const DEFS := {
 		"name": "Mars",
 		"tagline": "Rust-red sand, rugged ridges and a dusty orange-yellow sky.",
 		"gravity_scale": 1.25,
+		"mission_title": "bring the ridge relay online",
+		"beacons": ["m_ore", "m_dust", "m_ridge", "m_cell", "m_seis"],
+		"gate": false,
+		"goal": {"name": "ridge relay", "spot": [0.5, 50.0], "color": Color(1.0, 0.6, 0.25), "kind": "mast"},
+		"grip": 1.0,
+		"weather": {"kind": "dust", "amount": 260, "wind": Vector3(2.5, 0.0, 1.0)},
+		"finds": {"iron_ore": 10, "dust_sample": 7},
+		"sprites": 0,
 		"earth": false,
 		"stars": false,
 		"soil_light": Color(0.80, 0.40, 0.20), "soil_dark": Color(0.56, 0.26, 0.14),
@@ -57,6 +73,14 @@ const DEFS := {
 		"name": "Aldebaran",
 		"tagline": "Purple sand and pebbles under a pink, sparkling sky.",
 		"gravity_scale": 0.8,
+		"mission_title": "wake the heart crystal",
+		"beacons": ["f_prism", "f_bloom", "f_chime", "f_lens", "f_song"],
+		"gate": false,
+		"goal": {"name": "heart crystal", "spot": [-0.6, 50.0], "color": Color(1.0, 0.45, 0.9), "kind": "crystal"},
+		"grip": 1.0,
+		"weather": {"kind": "glitter", "amount": 220, "wind": Vector3(0.6, 0.4, 0.3)},
+		"finds": {"prism_shard": 7, "glitter": 8, "glow_crystal": 3},
+		"sprites": 2,
 		"earth": false,
 		"stars": false,
 		"soil_light": Color(0.62, 0.36, 0.74), "soil_dark": Color(0.34, 0.18, 0.50),
@@ -73,12 +97,20 @@ const DEFS := {
 		"bodies": [
 			{"dir": Vector3(-0.6, 0.45, -0.65), "dist": 420.0, "radius": 70.0, "color": Color(0.82, 0.55, 0.95), "glow": 0.25, "ring": true},
 		],
-		"scenery": {"kind": "crystals", "count": 230, "big": 55},
+		"scenery": {"kind": "crystals", "count": 230, "big": 55, "plants": 70},
 	},
 	"ice": {
 		"name": "Glacier",
 		"tagline": "Blue ice under a dark sky, with a slow aurora.",
 		"gravity_scale": 1.0,
+		"mission_title": "light the aurora pylon",
+		"beacons": ["i_core", "i_heat", "i_pole", "i_lab", "i_aurora"],
+		"gate": false,
+		"goal": {"name": "aurora pylon", "spot": [1.1, 50.0], "color": Color(0.4, 1.0, 0.8), "kind": "spire"},
+		"grip": 0.15,                        # glare ice: the crew slide
+		"weather": {"kind": "snow", "amount": 260, "wind": Vector3(1.2, 0.0, 0.5)},
+		"finds": {"ice_core": 7, "heater_cell": 3, "aurora_shard": 4},
+		"sprites": 0,
 		"earth": false,
 		"stars": true,
 		"soil_light": Color(0.62, 0.82, 0.97), "soil_dark": Color(0.28, 0.48, 0.78),
@@ -134,3 +166,25 @@ static func next_id(id: String) -> String:
 
 static func gravity_scale() -> float:
 	return float(current_def().get("gravity_scale", 1.0))
+
+
+## How well the crew grip the ground: scales walking acceleration and braking. Ice is slippery.
+static func grip() -> float:
+	return float(current_def().get("grip", 1.0))
+
+
+# ---------------------------------------------------------------- the trip
+## Planets finished so far (saved), and what the crew carry on to the next one.
+static var finished: Array = []
+static var carry: Dictionary = {}
+
+
+static func mark_finished(id: String) -> void:
+	if not finished.has(id):
+		finished.append(id)
+
+
+## Start a new trip (back to the first planet): nothing finished, nothing carried.
+static func reset_trip() -> void:
+	finished = []
+	carry = {}

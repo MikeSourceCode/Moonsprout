@@ -56,7 +56,8 @@ func _ready() -> void:
 	_build_earth()
 	_build_moon()
 	stage.apply_look(_env, _sun, _fill, _moon_mat)
-	_build_shadow_wall()
+	if bool(StageDef.current_def()["gate"]):
+		_build_shadow_wall()                       # only the moon has a dark side to keep out of
 	_spawn_footprints()
 	_spawn_lander()
 	_spawn_world()
@@ -71,11 +72,29 @@ func _ready() -> void:
 	var loaded := SaveGame.apply_pending(get_tree())
 	if loaded != "":
 		hud.show_toast("Loaded: " + loaded)
-	elif Intro.should_play():
+	elif not StageDef.carry.is_empty():
+		_apply_carry()
+	if loaded == "" and Intro.should_play():
 		intro = Intro.new()
 		intro.name = "Intro"
 		add_child(intro)                         # last, so it sees input first (Space skips)
 		intro.start(self)
+
+
+## Arriving from another planet: the ship's cargo, the bags, blueprints and research come along.
+func _apply_carry() -> void:
+	var c: Dictionary = StageDef.carry
+	StageDef.carry = {}
+	lander.inventory.from_array(c.get("ship", []))
+	var bags: Dictionary = c.get("bags", {})
+	for a in crew:
+		if bags.has(String(a.role.id)):
+			a.inventory.from_array(bags[String(a.role.id)])
+	for k in c.get("unlocked", []):
+		world.unlock(str(k))
+	world.research_points = int(c.get("research", 0))
+	if hud != null:
+		hud.show_toast("Cargo and blueprints came along from the last world")
 
 
 # ---------------------------------------------------------------- input
@@ -297,7 +316,8 @@ func _spawn_lander() -> void:
 
 
 var world: WorldState
-var gate: DarkGate
+var gate: DarkGate                     # the moon's objective ...
+var goal: Goal                         # ... or the other planets'
 var intro: Intro
 var takeoff: Takeoff
 
@@ -329,10 +349,17 @@ func _spawn_world() -> void:
 	build_mode = BuildMode.new()
 	build_mode.main_node = self
 	add_child(build_mode)
-	gate = DarkGate.new()
-	gate.name = "DarkGate"
-	gate.setup(_shadow_wall, -_sun.global_transform.basis.z, SHADOW_WALL_DISTANCE)
-	add_child(gate)
+	var def := StageDef.current_def()
+	if bool(def["gate"]):
+		gate = DarkGate.new()
+		gate.name = "DarkGate"
+		gate.setup(_shadow_wall, -_sun.global_transform.basis.z, SHADOW_WALL_DISTANCE)
+		add_child(gate)
+	else:
+		goal = Goal.new()
+		add_child(goal)
+		goal.setup(def["goal"])
+	stage.scatter_finds(world)
 
 
 func _spawn_camera() -> void:
@@ -414,11 +441,15 @@ func save_data() -> Dictionary:
 		"lead": player.role.title,
 		"playtime": playtime,
 		"stage": StageDef.current_id(),
+		"finished": StageDef.finished.duplicate(),
 		"camera": {"heading": SaveGame.v3(cam_rig.get_heading()), "pitch": cam_rig.get_pitch()},
 	}
 
 
 func load_data(d: Dictionary) -> void:
+	var fin: Variant = d.get("finished", [])
+	if fin is Array:
+		StageDef.finished = (fin as Array).duplicate()
 	playtime = float(d.get("playtime", 0.0))
 	var order: Variant = d.get("order", [])
 	if order is Array and (order as Array).size() == crew.size():

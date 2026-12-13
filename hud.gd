@@ -312,13 +312,13 @@ func _on_mode_changed(shoulder: bool) -> void:
 
 # ---------------------------------------------------------------- mission tracker
 func mission_text() -> String:
-	var lines: Array = ["MISSION: open the dark-side gate"]
+	var lines: Array = ["MISSION: " + StageDef.current_def()["mission_title"]]
 	var beacons := get_tree().get_nodes_in_group("beacons")
-	for id in Beacon.ORDER:
+	for id in Beacon.order():
 		for b in beacons:
 			if b.mission == id:
 				lines.append("%s %s (%s)" % ["[x]" if b.fixed else "[ ]", b.display_name(), Station.SKILL_ROLE.get(b.use_skill(), "crew")])
-	var g := get_tree().get_first_node_in_group("dark_gate")
+	var g := get_tree().get_first_node_in_group("stage_goal")
 	if g != null:
 		lines.append(g.status_text())
 	if Takeoff.objectives_met(get_tree()):

@@ -52,7 +52,7 @@ func spawn_beacons() -> void:
 	for b in get_tree().get_nodes_in_group("beacons"):
 		have[b.mission] = true
 	var lit := -_dark
-	for id in Beacon.ORDER:
+	for id in Beacon.order():
 		if have.has(id):
 			continue
 		var s: Array = Beacon.MISSIONS[id]["spot"]

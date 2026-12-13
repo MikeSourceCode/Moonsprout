@@ -23,8 +23,56 @@ const MISSIONS := {
 	"decode": {"title": "Code receiver", "skill": &"experiment", "spot": [2.4, 14.0],
 		"blurb": "Feed an ancient chip into the receiver and decode the signal.",
 		"need": {"ancient_chip": 1}, "reward": {"battery": 2}},
+	# ---- Mars
+	"m_ore": {"title": "Ore processor", "skill": &"build", "spot": [0.2, 24.0],
+		"blurb": "Feed the processor iron ore and bolt it down.",
+		"need": {"iron_ore": 4, "fastener_box": 2}, "reward": {"battery": 1}},
+	"m_dust": {"title": "Dust sampler", "skill": &"lab", "spot": [1.4, 30.0],
+		"blurb": "Load dust samples into the analyser.",
+		"need": {"dust_sample": 3, "sample_container": 1}, "reward": {"solar_panel": 1}},
+	"m_ridge": {"title": "Ridge marker", "skill": &"scout", "spot": [-1.2, 34.0],
+		"blurb": "Climb the red ridge and plant the marker. Bring a hot meal.",
+		"need": {"hot_meal": 1}, "reward": {"battery": 1}},
+	"m_cell": {"title": "Heat exchanger", "skill": &"repair", "spot": [2.6, 26.0],
+		"blurb": "Patch the exchanger with ore plates and fresh cells.",
+		"need": {"iron_ore": 2, "battery": 2}, "reward": {"battery": 2}},
+	"m_seis": {"title": "Seismometer", "skill": &"experiment", "spot": [-2.4, 30.0],
+		"blurb": "Calibrate it against dust and ore.",
+		"need": {"dust_sample": 2, "iron_ore": 1}, "reward": {"solar_panel": 1}},
+	# ---- the purple planet
+	"f_prism": {"title": "Prism tower", "skill": &"build", "spot": [0.5, 26.0],
+		"blurb": "Stack prism shards on a strut frame.",
+		"need": {"prism_shard": 4, "aluminium_strut": 4}, "reward": {"battery": 1}},
+	"f_bloom": {"title": "Glow garden", "skill": &"scout", "spot": [-1.0, 32.0],
+		"blurb": "Walk the garden path and wake the lanterns. Bring hot meals.",
+		"need": {"hot_meal": 2}, "reward": {"battery": 1}},
+	"f_chime": {"title": "Glitter chime", "skill": &"repair", "spot": [2.0, 22.0],
+		"blurb": "Hang glitter on the chime and wire it up.",
+		"need": {"glitter": 4, "battery": 1}, "reward": {"battery": 2}},
+	"f_lens": {"title": "Crystal lens", "skill": &"lab", "spot": [-2.3, 28.0],
+		"blurb": "Grind a glow crystal into the lens.",
+		"need": {"glow_crystal": 1, "sample_container": 1}, "reward": {"solar_panel": 1}},
+	"f_song": {"title": "Singing stone", "skill": &"experiment", "spot": [1.2, 38.0],
+		"blurb": "Tune the stone with glitter and a prism shard.",
+		"need": {"glitter": 3, "prism_shard": 1}, "reward": {"battery": 1}},
+	# ---- the ice planet
+	"i_core": {"title": "Core drill", "skill": &"build", "spot": [0.3, 24.0],
+		"blurb": "Assemble the drill and feed it ice cores.",
+		"need": {"ice_core": 3, "aluminium_strut": 4}, "reward": {"battery": 1}},
+	"i_heat": {"title": "Heater array", "skill": &"repair", "spot": [1.5, 30.0],
+		"blurb": "Swap the frozen cells for heater cells.",
+		"need": {"heater_cell": 2, "battery": 1}, "reward": {"battery": 2}},
+	"i_pole": {"title": "Pole marker", "skill": &"scout", "spot": [-1.4, 34.0],
+		"blurb": "Cross the glare ice to the pole. Bring hot meals.",
+		"need": {"hot_meal": 2}, "reward": {"battery": 1}},
+	"i_lab": {"title": "Ice lab", "skill": &"lab", "spot": [2.7, 26.0],
+		"blurb": "Study the ice cores in the cold lab.",
+		"need": {"ice_core": 2, "sample_container": 1}, "reward": {"solar_panel": 1}},
+	"i_aurora": {"title": "Aurora antenna", "skill": &"experiment", "spot": [-2.5, 32.0],
+		"blurb": "Tune the antenna to the aurora with shards.",
+		"need": {"aurora_shard": 3}, "reward": {"battery": 2}},
 }
-const ORDER := ["relay", "power", "survey", "sample", "decode"]
+const ORDER := ["relay", "power", "survey", "sample", "decode"]      # the Moon's five; see order()
 
 var mission := "relay"
 var fixed := false
@@ -34,8 +82,13 @@ var _beam_mat: StandardMaterial3D
 var _glow: OmniLight3D
 
 
+## The mission ids of the stage being played (stage_def.gd "beacons").
+static func order() -> Array:
+	return StageDef.current_def()["beacons"]
+
+
 static func total() -> int:
-	return ORDER.size()
+	return order().size()
 
 
 func mission_def() -> Dictionary:
@@ -104,7 +157,11 @@ func _operate(user: Astronaut) -> String:
 		gift.append("%dx %s" % [reward[id], Items.display_name(id)])
 	var msg := "%s online (%d/%d). Salvaged: %s" % [display_name(), done, total(), ", ".join(gift)]
 	if done >= total():
-		msg += "\nAll beacons online! Light the floodlights near the dark-side line."
+		var goal := get_tree().get_first_node_in_group("stage_goal")
+		if get_tree().get_first_node_in_group("dark_gate") != null:
+			msg += "\nAll beacons online! Light the floodlights near the dark-side line."
+		elif goal != null:
+			msg += "\nAll beacons online! Head for the %s." % goal.goal_name
 	return msg
 
 

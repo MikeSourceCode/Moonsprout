@@ -34,6 +34,14 @@ const DEFS := {
 	"oxygen_canister": {"name": "Oxygen canister", "category": "Life support", "color": Color(0.55, 0.8, 0.95), "glyph": "O2"},
 	"water_tank": {"name": "Water tank", "category": "Life support", "stack": 8, "color": Color(0.3, 0.55, 0.9), "glyph": "H2"},
 	"filter_cartridge": {"name": "Filter cartridge", "category": "Life support", "color": Color(0.6, 0.5, 0.7), "glyph": "FC"},
+	# Finds of the other planets (scattered on the ground, see stage_def.gd "finds")
+	"iron_ore": {"name": "Iron ore", "category": "Materials", "color": Color(0.7, 0.32, 0.18), "glyph": "IO"},
+	"dust_sample": {"name": "Dust sample", "category": "Materials", "color": Color(0.9, 0.68, 0.4), "glyph": "DU"},
+	"prism_shard": {"name": "Prism shard", "category": "Rare", "stack": 8, "color": Color(1.0, 0.5, 0.85), "glyph": "PS"},
+	"glitter": {"name": "Glitter", "category": "Rare", "stack": 8, "color": Color(1.0, 0.85, 1.0), "glyph": "GL"},
+	"ice_core": {"name": "Ice core", "category": "Materials", "color": Color(0.6, 0.85, 1.0), "glyph": "IC"},
+	"heater_cell": {"name": "Heater cell", "category": "Materials", "color": Color(1.0, 0.55, 0.25), "glyph": "HC"},
+	"aurora_shard": {"name": "Aurora shard", "category": "Rare", "stack": 8, "color": Color(0.3, 1.0, 0.7), "glyph": "AU"},
 	# Rare finds (from drones; the lab studies them in a later phase)
 	"glow_crystal": {"name": "Glow crystal", "category": "Rare", "stack": 8, "color": Color(0.7, 0.4, 1.0), "glyph": "GC"},
 	"ancient_chip": {"name": "Ancient chip", "category": "Rare", "stack": 8, "color": Color(1.0, 0.55, 0.75), "glyph": "AC"},

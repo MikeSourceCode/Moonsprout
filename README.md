@@ -101,14 +101,16 @@ the camp props pop in and the three crew walk down. The camera then glides into 
 - Test: `tests/t_intro.gd`.
 
 ## Taking off (phase 8)
-- The mission is done when all five beacons are fixed and someone has crossed the dark-side gate
-  (`Takeoff.objectives_met`). The mission list then says so, and a "take off" button appears at the lander
+- The mission is done when all five beacons are fixed and the planet's goal is reached: the dark-side gate on
+  the Moon, otherwise the planet's `Goal` node (group `stage_goal`; `Takeoff.objectives_met`). The mission list then says so, and a "take off" button appears at the lander
   (T, or Back / View on a controller).
 - The whole crew must be within 22 m of the lander; otherwise they are called and you get a toast.
 - `stage_def.gd`, `stage.gd`, `stage_sky.gdshader` the planets: table, builder, sky
 - `takeoff.gd`: like the intro, a pure function of one clock. Crew walk to the ladder and climb in one by one,
   the props are collected, ladder and hatch close, the engines light, a 3 s climb, fade to black, then a
-  summary card (Play again / Quit). Space, Enter, Esc, A or Start skip to the card.
+  summary card ("Fly to <next>" / Quit). Stations and beacons shrink and fly into the hatch.
+  At the end the planet is marked finished (saved) and the ship cargo, crew bags, blueprints and research
+  points are captured in `StageDef.carry` and put on the next world (`Main._apply_carry`). Space, Enter, Esc, A or Start skip to the card.
 - Test: `tests/t_takeoff.gd`; screenshots: `tests/shot_takeoff.gd`.
 
 ## Planets (phases 9 to 11)
@@ -127,7 +129,12 @@ add an id to `StageDef.ORDER` and copy an entry in `DEFS`.
   the planet); the ground is `moon_surface.gdshader` with extra switches (rugged, ripple, sparkle, ice).
 - Pick a planet with `--stage=mars` (or `MOONSPROUT_STAGE=ice`). The take-off card flies on to the next one
   ("Fly to ..."), and after the last one offers the Moon again. Saves remember their planet.
-- Each planet is a fresh start (same mission chain). Tests: `tests/t_stages.gd`; screenshots:
+- Each planet has its own five beacon missions (`Beacon.MISSIONS`, `StageDef` "beacons"), a goal instead of the
+  dark gate (Mars: ridge relay, Aldebaran: heart crystal, Glacier: aurora pylon; `goal.gd`), its own finds lying
+  about (`finds`, e.g. iron ore, prism shards, ice cores) and weather particles that follow the camera (dust,
+  drifting glitter, snow). Aldebaran adds glowing mushrooms and two harmless glitter sprites (`glitter_sprite.gd`)
+  that follow you and shed glitter. Glacier is slippery: `grip` scales acceleration and braking.
+- Tests: `tests/t_stages.gd`, `tests/t_planets.gd` (full run on each planet, carry-over, ice slide); screenshots:
   `tests/shot_stages.gd`, `tests/shot_scenery.gd`.
 
 ## Sound effects

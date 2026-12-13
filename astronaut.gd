@@ -249,7 +249,7 @@ func _lead_step(delta: float, up: Vector3) -> void:
 	var speed := WALK_SPEED * lerpf(1.0, DUCK_SPEED_MULT, duck_amount) * (MEAL_BOOST if buff_time > 0.0 else 1.0)
 	var vert := velocity.dot(up)
 	var horiz := velocity - up * vert
-	var rate := ACCEL if dir.length() > 0.05 else DECEL
+	var rate := (ACCEL if dir.length() > 0.05 else DECEL) * StageDef.grip()       # ice: slow to start, slow to stop
 	var locked := _pounding or _pound_recover > 0.0       # slamming: no steering
 	if locked:
 		dir = Vector3.ZERO
@@ -443,7 +443,7 @@ func _follow_step(delta: float, up: Vector3) -> void:
 	if _edge_blocked:
 		desired = 0.0
 
-	var rate := FOLLOW_ACCEL if desired > speed else FOLLOW_DECEL
+	var rate := (FOLLOW_ACCEL if desired > speed else FOLLOW_DECEL) * maxf(StageDef.grip(), 0.4)
 	var new_speed := move_toward(speed, desired, rate * delta)
 	var dir: Vector3 = cur_dir
 	if move_dir != Vector3.ZERO and not _edge_blocked:

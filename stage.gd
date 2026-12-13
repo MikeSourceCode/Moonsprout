@@ -16,6 +16,7 @@ var sky_mat: ShaderMaterial
 var scenery_count := 0
 var _env: Environment
 var _sun: DirectionalLight3D
+var _weather: CPUParticles3D
 
 
 func setup(main_node: Node3D, stage_id: String) -> void:
@@ -77,14 +78,20 @@ func apply_look(env: Environment, sun: DirectionalLight3D, fill: DirectionalLigh
 		env.fog_sky_affect = 0.0
 	for b in def["bodies"]:
 		_sky_body(b)
+	# (no particles under the headless dummy renderer: tests don't need them and it floods the log)
+	if not (def["weather"] as Dictionary).is_empty() and DisplayServer.get_name() != "headless":
+		_build_weather(def["weather"])
 
 
 func _process(_delta: float) -> void:
-	if sky_mat == null:
-		return
 	var cam := get_viewport().get_camera_3d()
-	if cam != null and cam.global_position.length() > 1.0:
-		sky_mat.set_shader_parameter("up", cam.global_position.normalized())
+	if cam == null or cam.global_position.length() < 1.0:
+		return
+	var up := cam.global_position.normalized()
+	if sky_mat != null:
+		sky_mat.set_shader_parameter("up", up)
+	if _weather != null:
+		_follow_weather(cam, up)
 
 
 # ---------------------------------------------------------------- things in the sky
@@ -147,13 +154,17 @@ func build_scenery() -> void:
 	var gate := get_tree().get_first_node_in_group("dark_gate")
 	if gate != null:
 		keep_out.append([gate.gate_point().normalized() * R, 12.0])
+	var goal := get_tree().get_first_node_in_group("stage_goal")
+	if goal != null and gate == null:
+		keep_out.append([(goal as Node3D).global_position.normalized() * R, 9.0])
 
 	var kind: String = sc["kind"]
 	var total: int = int(sc["count"])
 	var big: int = int(sc["big"])
-	var spots: Array = []                                   # [{dir, big}]
+	var plants: int = int(sc.get("plants", 0))
+	var spots: Array = []                                   # [{dir, big, plant}]
 	var guard := 0
-	while spots.size() < total + big and guard < 6000:
+	while spots.size() < total + big + plants and guard < 8000:
 		guard += 1
 		var d := Vector3(rng.randf_range(-1, 1), rng.randf_range(-1, 1), rng.randf_range(-1, 1))
 		if d.length() < 0.2:
@@ -165,12 +176,14 @@ func build_scenery() -> void:
 				ok = false
 				break
 		if ok:
-			spots.append({"dir": d, "big": spots.size() < big})
+			var idx := spots.size()
+			spots.append({"dir": d, "big": idx < big, "plant": idx >= big + total})
 	match kind:
 		"rocks":
 			_rocks(spots, rng)
 		"crystals":
-			_crystals(spots, rng)
+			_crystals(spots.filter(func(s): return not s["plant"]), rng)
+			_mushrooms(spots.filter(func(s): return s["plant"]), rng)
 		"ice":
 			_ice(spots, rng)
 	scenery_count = spots.size()
@@ -334,3 +347,165 @@ func _ice(spots: Array, rng: RandomNumberGenerator) -> void:
 				_collider(root, at, lean, cyl)
 	for i in 2:
 		_multi(root, spike, mats[i], groups[i])
+
+
+## Glowing mushroom-like plants: a pale stem under a bright dome, in three glow colours.
+func _mushrooms(spots: Array, rng: RandomNumberGenerator) -> void:
+	if spots.is_empty():
+		return
+	var root := main.get_node("Scenery")
+	var stem := CylinderMesh.new()
+	stem.top_radius = 0.07
+	stem.bottom_radius = 0.1
+	stem.height = 1.0
+	stem.radial_segments = 6
+	stem.rings = 1
+	var cap := SphereMesh.new()
+	cap.radius = 0.5
+	cap.height = 0.5
+	cap.is_hemisphere = true
+	cap.radial_segments = 10
+	cap.rings = 4
+	var stem_mat := StandardMaterial3D.new()
+	stem_mat.albedo_color = Color(0.9, 0.82, 0.95)
+	stem_mat.roughness = 0.7
+	var glow := [Color(0.4, 1.0, 0.95), Color(1.0, 0.55, 0.9), Color(0.75, 0.6, 1.0)]
+	var cap_mats: Array = []
+	for c in glow:
+		var m := StandardMaterial3D.new()
+		m.albedo_color = (c as Color).darkened(0.35)
+		m.emission_enabled = true
+		m.emission = c
+		m.emission_energy_multiplier = 1.4
+		m.roughness = 0.5
+		cap_mats.append(m)
+	var stems: Array = []
+	var caps: Array = [[], [], []]
+	for s in spots:
+		var d: Vector3 = s["dir"]
+		var b := _frame(d, rng)
+		var ci := rng.randi() % 3
+		var n := rng.randi_range(1, 3)
+		for i in n:
+			var h := rng.randf_range(0.4, 1.5)
+			var w := rng.randf_range(0.5, 1.2) * (0.6 + h * 0.5)
+			var off := b.x * rng.randf_range(-0.5, 0.5) + b.z * rng.randf_range(-0.5, 0.5)
+			var base := d * (R - 0.05) + off
+			var lean := b * Basis(b.z, rng.randf_range(-0.2, 0.2))
+			stems.append(Transform3D(lean * Basis.from_scale(Vector3(w * 0.6, h, w * 0.6)), base + lean.y * (h * 0.5)))
+			caps[ci].append(Transform3D(lean * Basis.from_scale(Vector3(w, w * 0.8, w)), base + lean.y * h))
+	_multi(root, stem, stem_mat, stems)
+	for i in 3:
+		_multi(root, cap, cap_mats[i], caps[i])
+
+
+## Lay out this planet's finds (stage_def.gd "finds") as small stacks around the ground, out of the way of
+## the lander and the spawn. Only on a fresh start: a loaded game brings its own pickups.
+func scatter_finds(world: WorldState) -> void:
+	for i in int(def.get("sprites", 0)):
+		var sp := GlitterSprite.new()
+		sp.name = "GlitterSprite%d" % i
+		main.add_child(sp)
+		sp.setup(main, main.lander.global_position.normalized().rotated(Vector3.UP, 0.5 + i))
+	var finds: Dictionary = def.get("finds", {})
+	if finds.is_empty():
+		return
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(id) + 77
+	var avoid: Array = [Vector3.UP, main.lander.global_position.normalized()]
+	for id_item in finds:
+		var left: int = int(finds[id_item])
+		while left > 0:
+			var n := mini(left, rng.randi_range(1, 2))
+			left -= n
+			var d := Vector3.ZERO
+			for tries in 60:
+				d = Vector3(rng.randf_range(-1, 1), rng.randf_range(-1, 1), rng.randf_range(-1, 1)).normalized()
+				var ok := true
+				for a in avoid:
+					if d.dot(a) > cos(16.0 / R):
+						ok = false
+				if ok:
+					break
+			avoid.append(d)
+			Pickup.spawn(main, str(id_item), n, d * 60.35)
+
+
+# ---------------------------------------------------------------- weather
+## Dust on the wind (Mars), drifting glitter (purple planet) or snow (ice): a box of particles that rides along
+## with the camera, leaning "down" toward the planet wherever the camera is.
+func _build_weather(w: Dictionary) -> void:
+	var kind: String = w["kind"]
+	_weather = CPUParticles3D.new()
+	_weather.name = "Weather"
+	_weather.amount = int(w["amount"])
+	_weather.lifetime = 6.0
+	_weather.preprocess = 6.0
+	_weather.local_coords = false
+	_weather.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	_weather.emission_box_extents = Vector3(22.0, 9.0, 22.0)
+	_weather.direction = Vector3.ZERO
+	_weather.spread = 180.0
+	_weather.initial_velocity_min = 0.0
+	_weather.initial_velocity_max = 0.6
+	_weather.gravity = Vector3.ZERO
+	_weather.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var m := SphereMesh.new()
+	m.radial_segments = 6
+	m.rings = 3
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.vertex_color_use_as_albedo = true
+	match kind:
+		"dust":
+			m.radius = 0.35
+			m.height = 0.7
+			_weather.scale_amount_min = 0.5
+			_weather.scale_amount_max = 2.2
+			var g := Gradient.new()
+			g.set_color(0, Color(0.95, 0.7, 0.4, 0.0))
+			g.add_point(0.2, Color(0.95, 0.7, 0.4, 0.22))
+			g.set_color(g.get_point_count() - 1, Color(0.95, 0.7, 0.4, 0.0))
+			_weather.color_ramp = g
+		"glitter":
+			m.radius = 0.05
+			m.height = 0.1
+			mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+			_weather.scale_amount_min = 0.6
+			_weather.scale_amount_max = 1.6
+			var g := Gradient.new()
+			g.set_color(0, Color(1.0, 0.8, 1.0, 0.0))
+			g.add_point(0.25, Color(1.0, 0.85, 1.0, 0.9))
+			g.set_color(g.get_point_count() - 1, Color(1.0, 0.7, 0.95, 0.0))
+			_weather.color_ramp = g
+		_:                                                   # snow
+			m.radius = 0.06
+			m.height = 0.12
+			_weather.scale_amount_min = 0.7
+			_weather.scale_amount_max = 1.4
+			var g := Gradient.new()
+			g.set_color(0, Color(0.9, 0.96, 1.0, 0.0))
+			g.add_point(0.15, Color(0.9, 0.96, 1.0, 0.85))
+			g.set_color(g.get_point_count() - 1, Color(0.9, 0.96, 1.0, 0.0))
+			_weather.color_ramp = g
+	m.material = mat
+	_weather.mesh = m
+	main.add_child(_weather)
+
+
+func _follow_weather(cam: Camera3D, up: Vector3) -> void:
+	var w: Dictionary = def["weather"]
+	var wind: Vector3 = w["wind"]
+	var fall := 0.0
+	match str(w["kind"]):
+		"snow":
+			fall = 1.1
+		"glitter":
+			fall = -0.15                                     # glitter hangs and drifts a little upward
+	# wind is given as a flat vector; take it along the ground at the camera
+	var east := up.cross(Vector3.UP if absf(up.y) < 0.95 else Vector3.RIGHT).normalized()
+	var north := east.cross(up)
+	var wind_here := east * wind.x + north * wind.z + up * wind.y
+	_weather.gravity = -up * fall + wind_here
+	_weather.global_transform = Transform3D(Basis(east, up, north), cam.global_position + up * 3.0)
