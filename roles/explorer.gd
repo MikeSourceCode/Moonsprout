@@ -52,9 +52,11 @@ func build_tool(model: AstronautModel) -> void:
 
 
 func skill_pressed(user: Astronaut) -> void:
-	user.model.play_swing()                 # TODO: anchor rope / climb
+	if user.model.play_swing():             # TODO: anchor rope / climb
+		Sfx.play("axe_swing", user, user.model.tool_tip.global_position, -4.0)
 
 
 func on_tool_hit(user: Astronaut) -> void:
 	Combat.strike(user, 1.0)
+	Sfx.play("axe_hit", user, user.model.tool_tip.global_position, 0.0)
 	spark_burst(user.get_parent(), user.model.tool_tip.global_position, user.get_up(), Color(0.9, 0.95, 1.0))

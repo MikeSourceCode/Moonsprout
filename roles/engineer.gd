@@ -7,6 +7,7 @@ extends Role
 var _flame: MeshInstance3D
 var _glow: OmniLight3D
 var _t := 0.0
+var _snd: AudioStreamPlayer3D           # the hiss of the flame while the skill is held
 
 
 func _init() -> void:
@@ -84,6 +85,10 @@ func skill_pressed(user: Astronaut) -> void:
 	user.model.set_holding(true)
 	_flame.visible = true
 	_glow.visible = true
+	if _snd == null or not is_instance_valid(_snd):
+		_snd = Sfx.loop("torch_loop", _flame)
+	_snd.volume_db = -3.0
+	_snd.play()
 
 
 func skill_held(user: Astronaut, delta: float) -> void:
@@ -98,3 +103,5 @@ func skill_released(user: Astronaut) -> void:
 	user.model.set_holding(false)
 	_flame.visible = false
 	_glow.visible = false
+	if _snd != null and is_instance_valid(_snd):
+		_snd.stop()

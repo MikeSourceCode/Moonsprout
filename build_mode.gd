@@ -120,6 +120,7 @@ func place() -> Station:
 	var st: Station = main_node.world.place_station(kind, spot(), -SphereWalker.tangent(p.heading, p.get_up()))
 	p.model.play_swing()
 	Gamepad.rumble(0.3, 0.5, 0.15)
+	Sfx.play("build_place", self, st.global_position if st != null else p.global_position, 0.0)
 	get_tree().call_group("hud", "show_toast", "Built: %s" % Station.RECIPES[kind]["name"])
 	_refresh_ui()
 	return st

@@ -93,6 +93,7 @@ func _operate(user: Astronaut) -> String:
 		give(user, id, int(reward[id]))
 	fixed = true
 	Gamepad.rumble(0.4, 0.6, 0.3)
+	Sfx.play("chime", self, global_position, 0.0, 1.0, 0.0)
 	_refresh()
 	var done := 0
 	for b in get_tree().get_nodes_in_group("beacons"):

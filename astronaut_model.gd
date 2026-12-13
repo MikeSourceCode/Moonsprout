@@ -226,10 +226,12 @@ func equip(new_tool: Node3D, tip: Node3D) -> void:
 
 
 ## Overhead swing with the tool: wind up, strike, recover. Emits tool_hit at the strike.
-func play_swing() -> void:
+func play_swing() -> bool:
 	if _swing_t < 0.0:
 		_swing_t = 0.0
 		_hit_fired = false
+		return true
+	return false
 
 
 ## Hold the tool out in front (blowtorch) while true.

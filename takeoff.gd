@@ -99,7 +99,10 @@ func start(main: Node3D) -> void:
 func _process(delta: float) -> void:
 	if done or paused or not active:
 		return
+	var prev := t
 	t += delta * time_scale
+	if prev < T_HATCH and t >= T_HATCH:
+		Sfx.play("hatch", self, lander.global_position + Vector3.UP, 0.0)
 	if t >= T_END:
 		finish()
 	else:
@@ -227,6 +230,7 @@ func finish() -> void:
 	if done:
 		return
 	apply(T_END)
+	lander.set_thrust(0.0, T_END)                      # the engine roar stops with the picture
 	done = true
 	for a in crew:
 		a.script_visible = false

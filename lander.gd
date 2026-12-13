@@ -22,6 +22,7 @@ var inventory := Inventory.new(8, 8)
 var hatch: Node3D                    # swings open on a hinge at its top edge
 var ladder: Node3D                   # scales out from the hatch
 var cargo: Node3D                    # the crates and camp props; each child pops in on its own
+var _engine_snd: AudioStreamPlayer3D
 var _flames: Array[MeshInstance3D] = []      # outer, inner cone per nozzle (4 legs + main engine)
 var _flame_base: Array[float] = []
 var _flame_light: OmniLight3D
@@ -260,6 +261,7 @@ func set_cargo_progress(progress: float, each := 0.18) -> void:
 ## Engine fire from the four legs and the main bell. 0 = off, 1 = full burn. `time` makes it flicker.
 func set_thrust(amount: float, time: float) -> void:
 	thrust = clampf(amount, 0.0, 1.0)
+	_engine_sound()
 	if _flames.is_empty():
 		_build_flames()
 	for i in _flames.size():
@@ -281,6 +283,21 @@ func set_thrust(amount: float, time: float) -> void:
 		f.position.y = _flame_base[pair] - length * 0.5
 	_flame_light.visible = thrust > 0.01
 	_flame_light.light_energy = 6.0 * thrust * (1.0 + 0.12 * sin(time * 61.0))
+
+
+## The engine roar follows the thrust: silent at 0, full at 1.
+func _engine_sound() -> void:
+	if not is_inside_tree():
+		return
+	if _engine_snd == null:
+		_engine_snd = Sfx.loop("thruster_loop", self)
+	if thrust > 0.02:
+		_engine_snd.volume_db = linear_to_db(thrust) + 4.0
+		_engine_snd.pitch_scale = 0.8 + 0.35 * thrust
+		if not _engine_snd.playing:
+			_engine_snd.play()
+	elif _engine_snd.playing:
+		_engine_snd.stop()
 
 
 func _build_flames() -> void:

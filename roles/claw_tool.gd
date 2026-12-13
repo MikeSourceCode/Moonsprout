@@ -80,6 +80,7 @@ func fire(user: Astronaut) -> void:
 	_grabbed = null
 	phase = Phase.EXTEND
 	user.model.set_holding(true, 0.17)
+	Sfx.play("claw_launch", user, _head.global_position, -2.0)
 
 
 ## World position of the claw head.
@@ -105,6 +106,9 @@ func _physics_process(delta: float) -> void:
 			if _t >= CLOSE_TIME:
 				_on_grab()
 				phase = Phase.RETRACT
+				if _user != null:
+					Sfx.play("claw_grab", _user, _head.global_position, -1.0)
+					Sfx.play("claw_retract", _user, _head.global_position, -4.0)
 		Phase.RETRACT:
 			length = maxf(length - RETRACT_SPEED * delta, HOME_LEN)
 			_apply()

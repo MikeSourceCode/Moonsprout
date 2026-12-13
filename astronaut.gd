@@ -317,6 +317,7 @@ func _lead_step(delta: float, up: Vector3) -> void:
 		_buffer = 0.0
 		_coyote = 0.0
 		_puff(strength)
+		Sfx.play("jump", self, global_position, -6.0)
 	elif _buffer > 0.0 and not on_floor and _coyote <= 0.0 and _air_jumps_left > 0 and not locked:
 		# Double hop: one more jump in mid-air.
 		_air_jumps_left -= 1
@@ -343,11 +344,13 @@ func _lead_step(delta: float, up: Vector3) -> void:
 			_pound_recover = POUND_RECOVER
 			_puff(1.0)
 			ground_pounded.emit(global_position, POUND_RADIUS)
+			Sfx.play("ground_pound", self, global_position, 2.0)
 			if is_lead:
 				Gamepad.rumble(0.2, 1.0, 0.25)
 			get_tree().call_group("shockwave_listeners", "on_shockwave", global_position, POUND_RADIUS)
 		elif pre_vy < -LAND_DUST_SPEED:
 			_puff(clampf(-pre_vy / 6.0, 0.35, 1.0))     # landing: dust, bigger for harder landings
+			Sfx.play("land_soft", self, global_position, clampf(-pre_vy - 6.0, -10.0, 0.0))
 	_was_on_floor = is_on_floor()
 	jump_hold_ratio = (_hold_time / JUMP_HOLD_MAX) if _jumping else 0.0
 
@@ -597,6 +600,7 @@ func take_damage(amount: int, from_pos: Vector3) -> bool:
 		away = any_tangent(up)
 	velocity += away * 7.0 + up * 2.5
 	Role.spark_burst(get_parent(), global_position + up, up, Color(1.0, 0.3, 0.2))
+	Sfx.play("hurt", self, global_position, -2.0)
 	if is_lead:
 		Gamepad.rumble(0.6, 0.8, 0.3)
 	if health <= 0:

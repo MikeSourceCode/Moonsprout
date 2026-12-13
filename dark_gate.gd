@@ -88,6 +88,7 @@ func _open() -> void:
 	if wall != null:
 		wall.collision_layer = 0
 	Gamepad.rumble(0.5, 0.7, 0.6)
+	Sfx.play("gate_open", self, global_position, 3.0, 1.0, 0.0)
 	get_tree().call_group("hud", "show_toast", "The dark-side gate is open!")
 
 

@@ -69,6 +69,7 @@ func _collect(a: Astronaut) -> bool:
 	var left: int = a.inventory.add(item_id, count)
 	var taken := count - left
 	if taken > 0:
+		Sfx.play("pickup", self, global_position, -4.0, 1.0, 0.1)
 		get_tree().call_group("hud", "show_toast", "+%d %s" % [taken, Items.display_name(item_id)])
 	count = left
 	if count <= 0:

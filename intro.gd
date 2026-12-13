@@ -92,7 +92,12 @@ func start(main: Node3D) -> void:
 func _process(delta: float) -> void:
 	if done or paused:
 		return
+	var prev := t
 	t += delta * time_scale
+	if prev < T_LAND and t >= T_LAND:
+		Sfx.play("land_thud", self, lander.global_position, 4.0, 1.0, 0.0)
+	if prev < T_HATCH and t >= T_HATCH:
+		Sfx.play("hatch", self, lander.global_position + Vector3.UP, 0.0)
 	if t >= T_END:
 		finish()
 	else:
