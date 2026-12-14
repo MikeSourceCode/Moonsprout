@@ -8,13 +8,13 @@ The bag shows it instead of the two letters; items without a picture keep the le
 | `equipment_crate.png` | Equipment crate | Storage | done |
 | `suit_parts.png` | Spare suit parts | Storage | needed |
 | `sample_container.png` | Sample container | Storage | done |
-| `battery.png` | Battery | Storage | placeholder (drawn by me) |
+| `battery.png` | Battery | Storage | done |
 | `ration_pack.png` | Ration pack | Food | done |
 | `freeze_dried_meal.png` | Freeze-dried meal | Food | done |
 | `sprout.png` | Moon sprout | Food | done |
 | `hot_meal.png` | Hot meal | Food | done |
 | `seed_tray.png` | Seed tray (empty) | Food | done |
-| `aluminium_strut.png` | Aluminium strut | Materials | placeholder (drawn by me) |
+| `aluminium_strut.png` | Aluminium strut | Materials | done |
 | `solar_panel.png` | Solar panel | Materials | done |
 | `fastener_box.png` | Fastener box | Materials | done |
 | `sealant_tube.png` | Sealant tube | Materials | done |
@@ -28,6 +28,6 @@ The bag shows it instead of the two letters; items without a picture keep the le
 | `glitter.png` | Glitter | Rare | done |
 | `ice_core.png` | Ice core | Materials | done |
 | `heater_cell.png` | Heater cell | Materials | done |
-| `aurora_shard.png` | Aurora shard | Rare | needed |
+| `aurora_shard.png` | Aurora shard | Rare | done |
 | `glow_crystal.png` | Glow crystal | Rare | done |
-| `ancient_chip.png` | Ancient chip | Rare | needed |
+| `ancient_chip.png` | Ancient chip | Rare | done |
