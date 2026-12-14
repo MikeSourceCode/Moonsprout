@@ -58,7 +58,7 @@ func _run() -> void:
 	for id in total:
 		if ship.count_of(id) < int(total[id]): affordable = false
 	_check("starter ship cargo pays for the lab, galley and bed together", affordable, str(total))
-	_check("floodlight starts locked, the rest open", not w.is_unlocked("floodlight") and w.is_unlocked("lab") and w.is_unlocked("galley") and w.is_unlocked("hydro_bed"))
+	_check("every blueprint is open from the start", w.is_unlocked("floodlight") and w.is_unlocked("lab") and w.is_unlocked("galley") and w.is_unlocked("hydro_bed"))
 
 	# --- build mode gating
 	var ex := await _lead(&"explorer")
@@ -81,7 +81,7 @@ func _run() -> void:
 	bm.place()
 	_check("refused placement builds nothing and costs nothing", _stations().size() == cnt and ship.count_of("aluminium_strut") == struts_before - 12)
 	bm.select(3)
-	_check("locked floodlight cannot be built", bm.problem().begins_with("Locked"))
+	_check("the floodlight needs no research to build", not bm.problem().begins_with("Locked"))
 	bm.select(1)
 	eng.teleport_to(main.lander.global_position.normalized() * 60.2 + Vector3(0, 0, 0), eng.heading)
 	await _f(20)
@@ -123,14 +123,14 @@ func _run() -> void:
 	_check("lab starts researching and takes the find", msg.begins_with("Researching") and ship.count_of("glow_crystal") == 0 and lab.research_left > 7.0, msg)
 	_check("a busy lab says so", lab.interact(sci).begins_with("The lab is busy"))
 	await _f(520)
-	_check("first research unlocks the floodlight blueprint", w.is_unlocked("floodlight") and lab.research_left == 0.0)
+	_check("research gives a data point", w.research_points == 1 and lab.research_left == 0.0)
 	sci.inventory.add("ancient_chip", 1)
 	lab.interact(sci)
 	await _f(520)
-	_check("later research gives a data point", w.research_points == 1 and sci.inventory.count_of("ancient_chip") == 0)
+	_check("and again", w.research_points == 2 and sci.inventory.count_of("ancient_chip") == 0)
 
 	# --- galley and eating
-	ship.remove("sprout", 99); exp_.inventory.clear()
+	ship.remove("sprout", 99); ship.remove("freeze_dried_meal", 99); exp_.inventory.clear()
 	_check("galley without sprouts refuses", galley.interact(exp_).begins_with("Need"))
 	exp_.inventory.add("sprout", 2)
 	var rations := ship.count_of("ration_pack")
@@ -212,7 +212,7 @@ func _run() -> void:
 	_check("bed growth restored", by["hydro_bed"].planted and absf(by["hydro_bed"].grow_t - 100.0) < 0.1 and by["hydro_bed"].stage() == 2)
 	_check("galley meals restored", by["galley"].ready_meals == 1)
 	_check("floodlight power and lit group restored", absf(by["floodlight"].power_left - 120.0) < 1.0 and get_nodes_in_group("floodlights").has(by["floodlight"]))
-	_check("unlocked blueprints and data points restored", w.is_unlocked("floodlight") and w.research_points == 1, str(w.research_points))
+	_check("unlocked blueprints and data points restored", w.is_unlocked("floodlight") and w.research_points == 2, str(w.research_points))
 	_check("restored position and orientation match", by["lab"].global_position.distance_to(lab_pos) < 0.01 and by["lab"].facing.distance_to(lab_face) < 0.01)
 	w.load_data({"stations": [5, {"kind": "nope", "pos": [1, 60, 1]}, {"kind": "lab"}, {"kind": "lab", "pos": [0, 60, 0], "state": "x"}], "unlocked": "x", "points": -4})
 	await _f(3)

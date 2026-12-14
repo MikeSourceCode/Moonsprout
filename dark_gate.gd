@@ -8,7 +8,7 @@ extends Node3D
 
 const R := 60.0
 const LIGHTS_NEEDED := 2
-const LIGHT_RADIUS := 30.0
+const LIGHT_RADIUS := 40.0
 const FINISH_DEPTH := 6.0
 const CURTAIN_HEIGHT := 12.0
 const CHECK_EVERY := 0.4
@@ -99,7 +99,10 @@ func status_text() -> String:
 		return "Dark side reached. Mission complete!"
 	if opened:
 		return "Gate OPEN - walk into the dark"
-	return "Gate sealed: beacons %d/%d, floodlights lit near gate %d/%d" % [beacons_fixed, Beacon.total(), lights_near, LIGHTS_NEEDED]
+	var line := "Gate sealed: beacons %d/%d, floodlights lit near gate %d/%d" % [beacons_fixed, Beacon.total(), lights_near, LIGHTS_NEEDED]
+	if lights_near < LIGHTS_NEEDED:
+		line += "\nEngineer: build floodlights (build mode) within %d m of the glowing gate pylons" % int(LIGHT_RADIUS)
+	return line
 
 
 func _apply_open_look() -> void:

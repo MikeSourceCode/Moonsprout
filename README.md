@@ -52,6 +52,16 @@ and back when you touch the keyboard or mouse. The full list is also in the paus
 - Rumble on damage, ground pound, building, repairing a beacon and the gate opening.
 - Tests: `tests/t_gamepad.gd`.
 
+## Kid-friendly supplies
+- The ship starts with everything the missions need (`Lander.STARTER`, plus the planet's `supplies` in
+  `stage_def.gd`): hot meals, glow crystals, ancient chips, scrap, and each planet's own materials. Finding
+  them from drones or on the ground is a shortcut, never a must. After a flight, `Lander.ESSENTIAL` and the new
+  planet's supplies are topped up. `tests/t_extras.gd` checks every stage can be finished from the ship alone.
+- The galley can cook 1 freeze-dried meal + 1 ration into 2 hot meals when there are no sprouts.
+- Floodlights need no research (the lab still gives data points), and a new one arrives lit (10 minutes). Lights
+  within 40 m of the gate pylons count; the build menu shows the distance to the gate, and the tracker tells the
+  engineer what to do.
+
 ## Display, aim assist and dropping items
 - **Text and menu size:** Settings > Display. Window size presets (1280x720 up to 2560x1440), fullscreen, and a
   text size of Auto (follows the window height, 100% at 720p, 150% at 1080p) or 100% to 200%. It sets the window's

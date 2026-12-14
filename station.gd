@@ -19,7 +19,7 @@ const RECIPES := {
 		"cost": {"aluminium_strut": 8, "fastener_box": 3, "sealant_tube": 1, "battery": 1, "water_tank": 1}},
 	"hydro_bed": {"name": "Hydroponic bed", "blurb": "Grow sprouts from seed trays. Run by the Scientist.",
 		"cost": {"aluminium_strut": 6, "water_tank": 1, "filter_cartridge": 1, "sealant_tube": 1}},
-	"floodlight": {"name": "Floodlight", "blurb": "Lights up the dark. Needs batteries. Unlocked by research.", "locked": true,
+	"floodlight": {"name": "Floodlight", "blurb": "Lights up the dark. Comes with a charged battery; feed it more to keep it lit.",
 		"cost": {"scrap": 6, "solar_panel": 1, "battery": 1}},
 }
 const PATHS := {

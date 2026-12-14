@@ -14,6 +14,15 @@ const STARTER := {
 	"ration_pack": 40, "freeze_dried_meal": 24, "seed_tray": 6,
 	"aluminium_strut": 30, "solar_panel": 4, "fastener_box": 15, "sealant_tube": 9,
 	"oxygen_canister": 10, "water_tank": 4, "filter_cartridge": 7,
+	# Enough aboard to finish a mission without hunting: hot meals for the scouts, the two rare finds the
+	# Moon's beacons ask for, scrap for floodlights. Finding more out there is a shortcut, never a must.
+	"hot_meal": 6, "glow_crystal": 3, "ancient_chip": 2, "scrap": 16,
+}
+
+## Topped up on every new world (after carry-over) so the ship can always finish the mission.
+const ESSENTIAL := {
+	"battery": 12, "solar_panel": 6, "aluminium_strut": 30, "fastener_box": 15, "sealant_tube": 9,
+	"sample_container": 12, "hot_meal": 6, "glow_crystal": 3, "ancient_chip": 2, "scrap": 16,
 }
 
 var inventory := Inventory.new(8, 8)
@@ -38,8 +47,17 @@ func _ready() -> void:
 	add_to_group("lander")
 	for id in STARTER:
 		inventory.add(id, STARTER[id])
+	top_up(StageDef.current_def().get("supplies", {}))
 	inventory.sort_items()
 	_build()
+
+
+## Make sure the ship holds at least these amounts (adds only what is missing).
+func top_up(wanted: Dictionary) -> void:
+	for id in wanted:
+		var missing := int(wanted[id]) - inventory.count_of(id)
+		if missing > 0:
+			inventory.add(id, missing)
 
 
 # ---------------------------------------------------------------- saving (see save_game.gd)

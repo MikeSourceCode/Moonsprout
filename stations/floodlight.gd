@@ -34,6 +34,12 @@ func _operate(user: Astronaut) -> String:
 	return "Floodlight on for %d minutes" % ceili(power_left / 60.0)
 
 
+## Start it off with `batteries` worth of power (a freshly built one is lit straight away).
+func charge(batteries: int) -> void:
+	power_left = minf(power_left + BURN_TIME * batteries, MAX_POWER)
+	_refresh()
+
+
 func _physics_process(delta: float) -> void:
 	if ghost:
 		return

@@ -24,6 +24,7 @@ const DEFS := {
 		"grip": 1.0,                         # 1 = normal; small = slippery
 		"weather": {},
 		"finds": {},                         # item -> total count lying about at the start
+		"supplies": {},                      # extra cargo aboard so the missions can be finished from the ship alone
 		"sprites": 0,                        # harmless glitter sprites following the crew
 		"earth": true,                       # the textured Earth hangs in the sky
 		"stars": true,
@@ -49,6 +50,7 @@ const DEFS := {
 		"grip": 1.0,
 		"weather": {"kind": "dust", "amount": 260, "wind": Vector3(2.5, 0.0, 1.0)},
 		"finds": {"iron_ore": 10, "dust_sample": 7},
+		"supplies": {"iron_ore": 8, "dust_sample": 6, "battery": 10},
 		"sprites": 0,
 		"earth": false,
 		"stars": false,
@@ -80,6 +82,7 @@ const DEFS := {
 		"grip": 1.0,
 		"weather": {"kind": "glitter", "amount": 220, "wind": Vector3(0.6, 0.4, 0.3)},
 		"finds": {"prism_shard": 7, "glitter": 8, "glow_crystal": 3},
+		"supplies": {"prism_shard": 6, "glitter": 8},
 		"sprites": 2,
 		"earth": false,
 		"stars": false,
@@ -110,6 +113,7 @@ const DEFS := {
 		"grip": 0.15,                        # glare ice: the crew slide
 		"weather": {"kind": "snow", "amount": 260, "wind": Vector3(1.2, 0.0, 0.5)},
 		"finds": {"ice_core": 7, "heater_cell": 3, "aurora_shard": 4},
+		"supplies": {"ice_core": 6, "heater_cell": 3, "aurora_shard": 4},
 		"sprites": 0,
 		"earth": false,
 		"stars": true,

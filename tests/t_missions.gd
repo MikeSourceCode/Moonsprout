@@ -81,6 +81,8 @@ func _run() -> void:
 	power.interact(eng)
 	_check("power array: 2 batteries and a panel in, 2 and 1 out", power.fixed and _have(ship, eng, "battery") == batt and _have(ship, eng, "solar_panel") == panels)
 
+	ship.remove("hot_meal", 99)                       # the ship starts with some; this checks the "missing" path
+	ship.remove("glow_crystal", 99)
 	var survey := _beacon("survey")
 	_check("survey needs a hot meal", survey.interact(exp_).begins_with("Missing") and not survey.fixed)
 	_check("the scientist cannot scout", survey.interact(sci).begins_with("Only the Explorer"))
@@ -116,13 +118,13 @@ func _run() -> void:
 	var lab: Station = bm.place()
 	_check("lab built", lab is Lab, bm.problem())
 	bm.set_active(false)
-	_check("floodlight still locked", not w.is_unlocked("floodlight"))
+	_check("floodlight needs no research", w.is_unlocked("floodlight"))
 	await _lead(&"scientist")
 	main.player.teleport_to(lab.global_position + lab.facing * 2.5, -lab.facing)
 	await _f(10)
 	lab.interact(sci)
 	await _f(500)
-	_check("research unlocks the floodlight blueprint", w.is_unlocked("floodlight"))
+	_check("the lab still pays out data for a rare find", w.research_points >= 1)
 
 	# --- floodlights: a lit one far from the gate does not count
 	ship.add("scrap", 20)
@@ -149,15 +151,11 @@ func _run() -> void:
 		_check("floodlight built near the gate (%d)" % (built.size() + 1), fl is Floodlight, why)
 		if fl != null: built.append(fl)
 	gate.evaluate()
-	_check("dark floodlights do not count", gate.lights_near == 0 and not gate.opened)
 	_check("both are within range of the gate", built.size() == 2 and built.all(func(f): return f.global_position.distance_to(gp) <= DarkGate.LIGHT_RADIUS), str(built.map(func(f): return snappedf(f.global_position.distance_to(gp), 0.1))))
-	if built.size() == 2:
-		built[0].interact(eng)
-		gate.evaluate()
-		_check("one lit floodlight is not enough", gate.lights_near == 1 and not gate.opened)
-		built[1].interact(eng)
-		await _f(40)
-		_check("two lit floodlights open the gate", gate.opened and gate.wall.collision_layer == 0)
+	_check("a new floodlight arrives lit", built.size() == 2 and built.all(func(f): return f.is_lit()))
+	_check("the sealed gate tells the engineer what to do", gate.status_text().contains("build floodlights") or gate.opened)
+	await _f(40)
+	_check("two lit floodlights open the gate", gate.opened and gate.wall.collision_layer == 0)
 	_check("opening is announced on the HUD line", gate.status_text().begins_with("Gate OPEN"))
 
 	# --- the gate stays open, even if the lights go out

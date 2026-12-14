@@ -134,6 +134,44 @@ func _run() -> void:
 	_check("drop has keyboard, mouse and pad bindings", InputMap.has_action("inv_drop") and InputMap.action_get_events("inv_drop").size() >= 2)
 	panel.close()
 
+	# ---------------------------------------------------------------- the ship alone can finish every mission
+	for id in StageDef.ORDER:
+		StageDef.current = id
+		await _fresh(0)
+		var need := {}
+		for b in get_nodes_in_group("beacons"):
+			var n: Dictionary = Beacon.MISSIONS[b.mission]["need"]
+			for k in n:
+				need[k] = int(need.get(k, 0)) + int(n[k])
+		if id == "moon":
+			for k in Station.RECIPES["floodlight"]["cost"]:
+				need[k] = int(need.get(k, 0)) + 2 * int(Station.RECIPES["floodlight"]["cost"][k])
+		var ship2: Inventory = main.lander.inventory
+		var lacking := []
+		for k in need:
+			if ship2.count_of(k) < int(need[k]):
+				lacking.append("%s %d/%d" % [k, ship2.count_of(k), need[k]])
+		_check("%s: the ship carries everything its missions need" % id, lacking.is_empty(), str(lacking))
+	StageDef.current = "moon"
+
+	# the galley cooks from a freeze-dried meal when there are no sprouts
+	await _fresh(0)
+	var gal := Station.create("galley") as Galley
+	main.add_child(gal)
+	var ex: Astronaut = null
+	for a in main.crew:
+		if a.role.id == &"explorer": ex = a
+	ex.inventory.clear()
+	main.lander.inventory.clear()
+	main.lander.inventory.add("ration_pack", 2)
+	main.lander.inventory.add("freeze_dried_meal", 1)
+	var msg: String = gal.interact(ex)
+	_check("galley cooks with no sprouts", msg == "Cooking..." and gal.cooking_left > 0.0, msg)
+	gal.cooking_left = 0.01
+	await _f(5)
+	gal.interact(ex)
+	_check("and hands over two hot meals", ex.inventory.count_of("hot_meal") + main.lander.inventory.count_of("hot_meal") == 2)
+
 	GameSettings.ui_scale = 0.0
 	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://t_extras.cfg"))
 	print("RESULT %d failures" % fails)

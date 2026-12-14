@@ -1,6 +1,7 @@
 class_name Galley
 extends Station
 ## The explorer cooks here: 2 moon sprouts + 1 ration pack -> 2 hot meals in COOK_TIME seconds.
+## Or, with no sprouts: 1 freeze-dried meal + 1 ration pack -> 2 hot meals (the ship carries plenty).
 ## Eat a hot meal with H: one heart back and a short speed boost.
 
 const COOK_TIME := 6.0
@@ -22,6 +23,8 @@ func _action_text(_user: Astronaut) -> String:
 		return "Take the hot meals (%d)" % ready_meals
 	if cooking_left > 0.0:
 		return "Cooking... %ds" % ceili(cooking_left)
+	if available(_user, "sprout") < IN_SPROUT and available(_user, "freeze_dried_meal") >= 1:
+		return "Cook (freeze-dried meal + ration)"
 	return "Cook (2 sprouts + 1 ration)"
 
 
@@ -33,9 +36,13 @@ func _operate(user: Astronaut) -> String:
 		return "Took %d hot meals" % n
 	if cooking_left > 0.0:
 		return "Still cooking: %d s" % ceili(cooking_left)
-	if available(user, "sprout") < IN_SPROUT or available(user, "ration_pack") < IN_RATION:
-		return "Need %d moon sprouts and %d ration pack" % [IN_SPROUT, IN_RATION]
-	take(user, "sprout", IN_SPROUT)
+	var no_sprouts := available(user, "sprout") < IN_SPROUT
+	if available(user, "ration_pack") < IN_RATION or (no_sprouts and available(user, "freeze_dried_meal") < 1):
+		return "Need a freeze-dried meal (or %d moon sprouts) and %d ration pack" % [IN_SPROUT, IN_RATION]
+	if no_sprouts:
+		take(user, "freeze_dried_meal", 1)
+	else:
+		take(user, "sprout", IN_SPROUT)
 	take(user, "ration_pack", IN_RATION)
 	cooking_left = COOK_TIME
 	return "Cooking..."

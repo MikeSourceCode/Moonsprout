@@ -118,6 +118,8 @@ func place() -> Station:
 		ship.remove(id, int(cost[id]))
 	var p := lead()
 	var st: Station = main_node.world.place_station(kind, spot(), -SphereWalker.tangent(p.heading, p.get_up()))
+	if st is Floodlight:
+		(st as Floodlight).charge(2)                       # arrives lit: two batteries' worth (10 minutes)
 	p.model.play_swing()
 	Gamepad.rumble(0.3, 0.5, 0.15)
 	Sfx.play("build_place", self, st.global_position if st != null else p.global_position, 0.0)
@@ -141,6 +143,10 @@ func _process(delta: float) -> void:
 			_ghost.set_meta("ok", ok)
 			_ghost.set_ghost_look(ok)
 		_info.text = "%s\nCost: %s\n%s" % [Station.RECIPES[selected_kind()]["blurb"], _cost_text(), "Ready to build." if ok else why]
+		var gate := get_tree().get_first_node_in_group("dark_gate")
+		if selected_kind() == "floodlight" and gate != null:
+			var dist: float = spot().distance_to(gate.gate_point())
+			_info.text += "\nGate pylons: %d m from the preview. Lights within %d m count%s" % [roundi(dist), int(DarkGate.LIGHT_RADIUS), "  [close enough]" if dist <= DarkGate.LIGHT_RADIUS else ""]
 		_place_btn.disabled = not ok
 	_refresh_t -= delta
 	if _refresh_t <= 0.0:

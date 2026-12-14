@@ -90,6 +90,8 @@ func _apply_carry() -> void:
 	for a in crew:
 		if bags.has(String(a.role.id)):
 			a.inventory.from_array(bags[String(a.role.id)])
+	lander.top_up(Lander.ESSENTIAL)
+	lander.top_up(StageDef.current_def().get("supplies", {}))
 	for k in c.get("unlocked", []):
 		world.unlock(str(k))
 	world.research_points = int(c.get("research", 0))
