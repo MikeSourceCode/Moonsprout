@@ -47,9 +47,11 @@ scientist.png::CompressedTexture2D::1463546139084867993::1796975286::1797035058:
 engineer.png::CompressedTexture2D::9157828786235974678::1796975285::1797035058::1::::<><>::
 explorer.png::CompressedTexture2D::9052122241111100324::1796975285::1797035058::1::::<><>::
 scientist.png::CompressedTexture2D::2471156660924408737::1796975286::1797035059::1::::<><>::
-::res://art/items/::1797233542
-aluminium_strut.png::CompressedTexture2D::6426404336046149886::1797233537::1797233546::1::::<><>::
-battery.png::CompressedTexture2D::1801789055408968389::1797233537::1797233546::1::::<><>::
+::res://art/items/::1797233807
+aluminium_strut.png::CompressedTexture2D::6426404336046149886::1797233799::1797233811::1::::<><>::
+ancient_chip.png::CompressedTexture2D::3116928960597911228::1797233799::1797233811::1::::<><>::
+aurora_shard.png::CompressedTexture2D::7962411993207841533::1797233799::1797233811::1::::<><>::
+battery.png::CompressedTexture2D::1801789055408968389::1797233799::1797233811::1::::<><>::
 dust_sample.png::CompressedTexture2D::4723426132048906013::1797233037::1797233044::1::::<><>::
 equipment_crate.png::CompressedTexture2D::6878100495474502845::1797232950::1797232967::1::::<><>::
 fastener_box.png::CompressedTexture2D::72766142439800433::1797232950::1797233273::1::::<><>::
@@ -63,7 +65,7 @@ ice_core.png::CompressedTexture2D::4638418738273859058::1797232950::1797232967::
 iron_ore.png::CompressedTexture2D::2149412944630233013::1797232950::1797232967::1::::<><>::
 oxygen_canister.png::CompressedTexture2D::4085434001078252961::1797232950::1797232967::1::::<><>::
 ration_pack.png::CompressedTexture2D::380563614771386942::1797232950::1797232967::1::::<><>::
-README.md::TextFile::-1::1797233542::0::1::::<><>::
+README.md::TextFile::-1::1797233807::0::1::::<><>::
 sample_container.png::CompressedTexture2D::6632719184864752656::1797232950::1797232967::1::::<><>::
 scrap.png::CompressedTexture2D::4014896276635209066::1797233037::1797233045::1::::<><>::
 sealant_tube.png::CompressedTexture2D::5576816554056041711::1797232950::1797232967::1::::<><>::
