@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://brjaby8qeguuk"
-path="res://.godot/imported/suit_parts.png-9b825d220c623c05da2ffde2c6591623.ctex"
+uid="uid://bbipht1aydmn"
+path="res://.godot/imported/fastener_box.png-aac803ffd5e2d9b66be74498af809f6a.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/items/suit_parts.png"
-dest_files=["res://.godot/imported/suit_parts.png-9b825d220c623c05da2ffde2c6591623.ctex"]
+source_file="res://art/items/fastener_box.png"
+dest_files=["res://.godot/imported/fastener_box.png-aac803ffd5e2d9b66be74498af809f6a.ctex"]
 
 [params]
 

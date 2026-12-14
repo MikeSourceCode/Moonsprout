@@ -6,7 +6,7 @@ The bag shows it instead of the two letters; items without a picture keep the le
 | File | Item | Category | Picture |
 |---|---|---|---|
 | `equipment_crate.png` | Equipment crate | Storage | done |
-| `suit_parts.png` | Spare suit parts | Storage | done |
+| `suit_parts.png` | Spare suit parts | Storage | needed |
 | `sample_container.png` | Sample container | Storage | done |
 | `battery.png` | Battery | Storage | needed |
 | `ration_pack.png` | Ration pack | Food | done |
@@ -16,7 +16,7 @@ The bag shows it instead of the two letters; items without a picture keep the le
 | `seed_tray.png` | Seed tray (empty) | Food | done |
 | `aluminium_strut.png` | Aluminium strut | Materials | needed |
 | `solar_panel.png` | Solar panel | Materials | done |
-| `fastener_box.png` | Fastener box | Materials | needed |
+| `fastener_box.png` | Fastener box | Materials | done |
 | `sealant_tube.png` | Sealant tube | Materials | done |
 | `scrap.png` | Drone scrap | Materials | done |
 | `oxygen_canister.png` | Oxygen canister | Life support | done |
