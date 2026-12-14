@@ -18,12 +18,12 @@ The bag shows it instead of the two letters; items without a picture keep the le
 | `solar_panel.png` | Solar panel | Materials | done |
 | `fastener_box.png` | Fastener box | Materials | needed |
 | `sealant_tube.png` | Sealant tube | Materials | done |
-| `scrap.png` | Drone scrap | Materials | needed |
+| `scrap.png` | Drone scrap | Materials | done |
 | `oxygen_canister.png` | Oxygen canister | Life support | done |
 | `water_tank.png` | Water tank | Life support | done |
 | `filter_cartridge.png` | Filter cartridge | Life support | done |
 | `iron_ore.png` | Iron ore | Materials | done |
-| `dust_sample.png` | Dust sample | Materials | needed |
+| `dust_sample.png` | Dust sample | Materials | done |
 | `prism_shard.png` | Prism shard | Rare | needed |
 | `glitter.png` | Glitter | Rare | done |
 | `ice_core.png` | Ice core | Materials | done |
