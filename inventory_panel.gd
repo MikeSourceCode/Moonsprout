@@ -25,6 +25,8 @@ var held: Dictionary = {}                # click-to-move: {"inv": Inventory, "in
 var _title: Label
 var _body: HBoxContainer
 var _hint: Label
+var _name_l: Label                       # the full name of the hovered / focused / carried item
+var _cursor: Dictionary = {}             # {"inv", "index"} of the slot under the mouse or focus
 var _slots: Array = []                   # every InventorySlot currently shown
 
 
@@ -101,6 +103,40 @@ func click(inv: Inventory, index: int) -> void:
 		held = {}
 		Inventory.move(from_inv, from_i, inv, index)
 	_refresh()
+
+
+## The full item name for whatever is carried, focused or under the mouse (the tile only shows two letters).
+func item_name_text() -> String:
+	var src: Dictionary = {}
+	var prefix := ""
+	if not held.is_empty():
+		var hs: Dictionary = (held["inv"] as Inventory).get_slot(held["index"])
+		if not hs.is_empty():
+			src = hs
+			prefix = "Carrying: "
+	if src.is_empty() and not _cursor.is_empty():
+		var s: Dictionary = (_cursor["inv"] as Inventory).get_slot(_cursor["index"])
+		if not s.is_empty():
+			src = s
+	if src.is_empty():
+		return "Point at an item to see its name"
+	return "%s%s  x%d   (%s)" % [prefix, Items.display_name(src["id"]), int(src["count"]), Items.category(src["id"])]
+
+
+func _update_name() -> void:
+	if _name_l != null:
+		_name_l.text = item_name_text()
+
+
+func point_at(inv: Inventory, index: int) -> void:
+	_cursor = {"inv": inv, "index": index}
+	_update_name()
+
+
+func point_away(inv: Inventory, index: int) -> void:
+	if not _cursor.is_empty() and _cursor["inv"] == inv and _cursor["index"] == index:
+		_cursor = {}
+		_update_name()
 
 
 ## Shift-click: the stack goes to the other side. Returns how many moved.
@@ -222,6 +258,13 @@ func _rebuild(title: String) -> void:
 	for a in crew:
 		right.add_child(_make_card(a))
 
+	_name_l = Label.new()
+	_name_l.add_theme_font_size_override("font_size", 24)
+	_name_l.add_theme_color_override("font_color", Color(1.0, 0.9, 0.5))
+	_name_l.custom_minimum_size = Vector2(0.0, 34.0)
+	col.add_child(_name_l)
+	_cursor = {}
+	_update_name()
 	_hint = Label.new()
 	if ship != null:
 		_hint.text = "Drag or click to move  |  Shift+click: send to ship/bag  |  Right-click: split  |  G: drop  |  Esc or E: close"
@@ -281,13 +324,20 @@ class InventorySlot extends Control:
 		custom_minimum_size = Vector2(InventoryPanel.SLOT, InventoryPanel.SLOT)
 		mouse_filter = Control.MOUSE_FILTER_STOP
 		focus_mode = Control.FOCUS_ALL                 # so a controller (or the arrow keys) can reach it
-		focus_entered.connect(queue_redraw)
-		focus_exited.connect(queue_redraw)
+		focus_entered.connect(func() -> void:
+			queue_redraw()
+			panel.point_at(inv, index))
+		focus_exited.connect(func() -> void:
+			queue_redraw()
+			panel.point_away(inv, index))
+		mouse_entered.connect(func() -> void: panel.point_at(inv, index))
+		mouse_exited.connect(func() -> void: panel.point_away(inv, index))
 		inv.changed.connect(refresh)
 		refresh()
 
 	func refresh() -> void:
 		var s: Dictionary = inv.get_slot(index)
+		panel._update_name()
 		tooltip_text = "" if s.is_empty() else "%s x%d\n%s" % [Items.display_name(s["id"]), int(s["count"]), Items.category(s["id"])]
 		queue_redraw()
 
