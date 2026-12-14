@@ -24,7 +24,8 @@ const DEFS := {
 		"grip": 1.0,                         # 1 = normal; small = slippery
 		"weather": {},
 		"finds": {},                         # item -> total count lying about at the start
-		"supplies": {},                      # extra cargo aboard so the missions can be finished from the ship alone
+		"supplies": {},
+		"rovers": 0,                         # red rovers that shoot at the crew (replace the guard drones)                      # extra cargo aboard so the missions can be finished from the ship alone
 		"sprites": 0,                        # harmless glitter sprites following the crew
 		"earth": true,                       # the textured Earth hangs in the sky
 		"stars": true,
@@ -51,6 +52,7 @@ const DEFS := {
 		"weather": {"kind": "dust", "amount": 260, "wind": Vector3(2.5, 0.0, 1.0)},
 		"finds": {"iron_ore": 10, "dust_sample": 7},
 		"supplies": {"iron_ore": 8, "dust_sample": 6, "battery": 10},
+		"rovers": 5,
 		"sprites": 0,
 		"earth": false,
 		"stars": false,

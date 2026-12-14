@@ -78,9 +78,25 @@ func spawn_defaults(sun_dir: Vector3) -> void:
 		for i in 3 if sites.find(s) < 2 else 2:
 			var p := centre + t.rotated(up, TAU * float(i) / 3.0) * 2.5
 			Drone.spawn(parent, Drone.Kind.HARVESTER, p)
-	Drone.spawn(parent, Drone.Kind.GUARD, spot(dark, 17.0))
-	Drone.spawn(parent, Drone.Kind.GUARD, spot(dark.rotated(Vector3.UP, -1.0), 24.0))
+	var rovers := int(StageDef.current_def().get("rovers", 0))
+	if rovers == 0:
+		Drone.spawn(parent, Drone.Kind.GUARD, spot(dark, 17.0))
+		Drone.spawn(parent, Drone.Kind.GUARD, spot(dark.rotated(Vector3.UP, -1.0), 24.0))
 	spawn_beacons()
+	for i in rovers:                       # Mars: the red rovers keep watch over the ridges
+		var spot_v := Vector3.ZERO
+		var ang := 0.9 + float(i) * 1.25
+		var arc := 26.0 + float(i % 3) * 7.0
+		for tries in 8:
+			spot_v = spot(dark.rotated(Vector3.UP, ang), arc)
+			var clear := true
+			for b in get_tree().get_nodes_in_group("beacons"):
+				if b.global_position.distance_to(spot_v) < 9.0:
+					clear = false
+			if clear:
+				break
+			arc += 6.0
+		Drone.spawn(parent, Drone.Kind.ROVER, spot_v)
 
 
 func save_key() -> String:
@@ -144,7 +160,7 @@ func load_data(d: Dictionary) -> void:
 				continue
 			var k := int(e.get("kind", 0))
 			var pos := SaveGame.to_v3(e.get("pos"))
-			if pos.length() < 1.0 or k < 0 or k > 1:
+			if pos.length() < 1.0 or k < 0 or k > 2:
 				continue
 			var dr := Drone.spawn(parent, k as Drone.Kind, pos, maxf(float(e.get("hp", 1.0)), 0.1))
 			var h := SaveGame.to_v3(e.get("home"))

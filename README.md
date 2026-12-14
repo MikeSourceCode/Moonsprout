@@ -73,6 +73,13 @@ and back when you touch the keyboard or mouse. The full list is also in the paus
 - **Drop:** in a bag, G, middle-click or R3 drops the whole stack in front of the owner (beside the lander for the
   ship cargo). Dropped items can't be picked up again for 4 s (`Pickup.drop_lock`). Tests: `tests/t_extras.gd`.
 
+## Mars rovers
+- Mars has five red rovers instead of guard drones (`Drone.Kind.ROVER`, `stage_def.gd` "rovers"): six wheels, a
+  small solar panel, a camera mast, a buzzing antenna and a stubby cannon. A rover keeps 6 to 11 m away, flashes
+  its lamp and antenna for 0.8 s, then fires one slow glowing bolt (`rover_shot.gd`, 7 m/s) at the nearest
+  astronaut. A bolt costs one heart and flies chest-high, so a jump clears it. Tools break a rover (5 hp) and it
+  drops loot plus iron ore. Tests: `tests/t_rover.gd`; picture: `tests/shot_rover.gd`.
+
 ## Drones, loot and health
 - `drone.gd`: **harvesters** (small, harmless, work around a site, run when you get close) and **guards**
   (bulky, red pennant with a ring of yellow dots, patrol, chase the LEAD at 4.5 m/s from 14 m, give up at 22 m,
