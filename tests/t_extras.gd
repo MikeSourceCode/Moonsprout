@@ -187,6 +187,10 @@ func _run() -> void:
 	gal.interact(ex)
 	_check("and hands over two hot meals", ex.inventory.count_of("hot_meal") + main.lander.inventory.count_of("hot_meal") == 2)
 
+	for f in DirAccess.get_files_at("res://art/items"):
+		if f.ends_with(".png"):
+			_check("art/items/%s belongs to a real item" % f, Items.is_valid(f.get_basename()))
+			_check("and loads as the bag picture", Items.icon(f.get_basename()) != null)
 	GameSettings.ui_scale = 0.0
 	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://t_extras.cfg"))
 	print("RESULT %d failures" % fails)
