@@ -76,5 +76,15 @@ static func color(id: String) -> Color:
 	return def(id).get("color", Color(0.5, 0.5, 0.5))
 
 
+## Optional picture for an item: drop art/items/<id>.png (square, transparent background, 256x256 is plenty).
+## Returns null when there is none, and the coloured tile with its letters is used instead.
+static var _icons: Dictionary = {}
+static func icon(id: String) -> Texture2D:
+	if not _icons.has(id):
+		var path := "res://art/items/%s.png" % id
+		_icons[id] = load(path) if ResourceLoader.exists(path) else null
+	return _icons[id]
+
+
 static func glyph(id: String) -> String:
 	return str(def(id).get("glyph", "?"))

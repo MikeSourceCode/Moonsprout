@@ -13,7 +13,7 @@ extends PanelContainer
 
 signal closed
 
-const SLOT := 40.0
+const SLOT := 48.0
 const GAP := 2.0
 const CREW_ORDER := [&"explorer", &"engineer", &"scientist"]
 
@@ -352,10 +352,13 @@ class InventorySlot extends Control:
 		if s.is_empty():
 			return
 		var id: String = s["id"]
-		draw_rect(r.grow(-5.0), Items.color(id))
 		var font := ThemeDB.fallback_font
-		var g := Items.glyph(id)
-		draw_string(font, Vector2(0.0, size.y * 0.5 + 7.0), g, HORIZONTAL_ALIGNMENT_CENTER, size.x, 20, Color(0.05, 0.05, 0.08))
+		var tex := Items.icon(id)
+		if tex != null:
+			draw_texture_rect(tex, r.grow(-3.0), false)
+		else:
+			draw_rect(r.grow(-5.0), Items.color(id))
+			draw_string(font, Vector2(0.0, size.y * 0.5 + 7.0), Items.glyph(id), HORIZONTAL_ALIGNMENT_CENTER, size.x, 20, Color(0.05, 0.05, 0.08))
 		var cnt := str(int(s["count"]))
 		draw_string(font, Vector2(2.0, size.y - 3.0), cnt, HORIZONTAL_ALIGNMENT_RIGHT, size.x - 4.0, 13, Color.BLACK)
 		draw_string(font, Vector2(1.0, size.y - 4.0), cnt, HORIZONTAL_ALIGNMENT_RIGHT, size.x - 4.0, 13, Color.WHITE)
