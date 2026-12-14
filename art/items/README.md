@@ -8,13 +8,13 @@ The bag shows it instead of the two letters; items without a picture keep the le
 | `equipment_crate.png` | Equipment crate | Storage | done |
 | `suit_parts.png` | Spare suit parts | Storage | needed |
 | `sample_container.png` | Sample container | Storage | done |
-| `battery.png` | Battery | Storage | needed |
+| `battery.png` | Battery | Storage | placeholder (drawn by me) |
 | `ration_pack.png` | Ration pack | Food | done |
 | `freeze_dried_meal.png` | Freeze-dried meal | Food | done |
 | `sprout.png` | Moon sprout | Food | done |
 | `hot_meal.png` | Hot meal | Food | done |
 | `seed_tray.png` | Seed tray (empty) | Food | done |
-| `aluminium_strut.png` | Aluminium strut | Materials | needed |
+| `aluminium_strut.png` | Aluminium strut | Materials | placeholder (drawn by me) |
 | `solar_panel.png` | Solar panel | Materials | done |
 | `fastener_box.png` | Fastener box | Materials | done |
 | `sealant_tube.png` | Sealant tube | Materials | done |
