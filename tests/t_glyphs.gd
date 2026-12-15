@@ -32,5 +32,5 @@ func _initialize() -> void:
 	Gamepad.set_hint_from_text(b, "interact", "[E]  Repair the relay")
 	_check("keyboard again: text", b.text == "[E]  Repair the relay" and b.icon == null, b.text)
 	b.free()
-	print("FAILS: %d" % fails)
+	print("RESULT %d failures" % fails)
 	quit(1 if fails > 0 else 0)

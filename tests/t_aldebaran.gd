@@ -49,5 +49,5 @@ func _run() -> void:
 	_check("plants glow brighter at dusk", (st._glow_mats[0] as StandardMaterial3D).emission_energy_multiplier > day_glow * 2.0)
 	st.set_clock(240.0)
 	_check("dawn again after a full day", st.dusk < 0.01)
-	print("FAILS: %d" % fails)
+	print("RESULT %d failures" % fails)
 	quit(1 if fails > 0 else 0)
