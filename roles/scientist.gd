@@ -18,7 +18,7 @@ func _init() -> void:
 	brow_slope = 0.5
 	mouth_down = 0.0
 	person = "Rafael Ortega"
-	skin = Color(1.0, 0.87, 0.7)
+	skin = Color(0.976, 0.827, 0.722)       # matches the skin of art/faces/scientist_wrap.png
 	face_path = "res://art/faces/scientist.png"
 	chest_path = "res://art/chests/scientist.png"
 	tool_name = "CLAW"
