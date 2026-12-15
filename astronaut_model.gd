@@ -108,8 +108,9 @@ func build(accent: Color, hair: Color, look: Dictionary = {}) -> void:
 		# your own picture of a face (art/faces/<role>_wrap.png), wrapped round the front of the head
 		# the band is as wide as the picture's shape needs, so it is never stretched
 		var tex: Texture2D = look["face_wrap"]
-		var span := clampf(rad_to_deg(tex.get_width() / float(tex.get_height()) * SuitPrints.FACE_HALF_H / 0.204), 15.0, 70.0)
-		var wrap := _mesh(upper, ToyMesh.curved_strip(0.204, SuitPrints.FACE_HALF_H, span, 24), Vector3(0.0, 0.78, 0.0), _print_material(tex))
+		var hh := SuitPrints.FACE_HALF_H * SuitPrints.WRAP_SCALE
+		var span := clampf(rad_to_deg(tex.get_width() / float(tex.get_height()) * hh / 0.204), 15.0, 75.0)
+		var wrap := _mesh(upper, ToyMesh.curved_strip(0.204, hh, span, 28), Vector3(0.0, 0.762, 0.0), _print_material(tex))
 		wrap.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	elif look.has("face"):
 		var face := QuadMesh.new()

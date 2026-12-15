@@ -64,6 +64,8 @@ const FACE_W := 384
 const FACE_H := 160
 const FACE_SPAN_DEG := 55.0
 const FACE_HALF_H := 0.08
+## Your own face pictures (art/faces/<role>_wrap.png) are printed this much bigger than the drawn face.
+const WRAP_SCALE := 1.4
 
 
 ## Anime-style printed face for the curved band: big glossy eyes (dark upper lash line with a flick, white,

@@ -283,4 +283,4 @@ The printed face is drawn in code (`SuitPrints.face`) in an anime style: big glo
 
 To use your own face art instead, drop a picture named `art/faces/<role>_wrap.png` (engineer, explorer, scientist), about 384 x 160 pixels (wide, 12:5), into the project. It is wrapped round the head the same way, with transparent parts showing the skin colour. Eyes should sit between 25% and 85% of the height: the fringe covers the top and the neck ring the bottom. `tests/shot_faces.gd` renders close-ups.
 
-Rafael (scientist) uses your angry-face picture: `art/faces/scientist_wrap.png`. The band's width follows the picture's shape (so it is not stretched), the edges are feathered, and his skin colour is set to match. Delete that file to go back to the drawn face.
+Rafael (scientist) uses your angry-face picture (printed 1.4x, `SuitPrints.WRAP_SCALE`): `art/faces/scientist_wrap.png`. The band's width follows the picture's shape (so it is not stretched), the edges are feathered, and his skin colour is set to match. Delete that file to go back to the drawn face.
