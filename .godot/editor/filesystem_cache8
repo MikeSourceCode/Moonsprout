@@ -1,7 +1,7 @@
 ea4bc82a6ad023ab7ee23ee620429895
-::res://::1797319635
+::res://::1797323512
 astronaut.gd::GDScript::-1::1797323066::0::1::::Astronaut<>SphereWalker<>::
-astronaut_model.gd::GDScript::-1::1797323322::0::1::::AstronautModel<>Node3D<>::
+astronaut_model.gd::GDScript::-1::1797323488::0::1::::AstronautModel<>Node3D<>::
 build_mode.gd::GDScript::-1::1797216888::0::1::::BuildMode<>CanvasLayer<>::
 camera_rig.gd::GDScript::-1::1797118678::0::1::::CameraRig<>Node3D<>::
 combat.gd::GDScript::-1::1796896270::0::1::::Combat<>RefCounted<>::
@@ -23,7 +23,7 @@ main.tscn::PackedScene::5731951317595467845::1796879792::0::1::::<><>::res://mai
 moon_surface.gdshader::Shader::-1::1797146687::0::1::::<><>::
 pause_menu.gd::GDScript::-1::1797319574::0::1::::PauseMenu<>CanvasLayer<>::
 pickup.gd::GDScript::-1::1797198524::0::1::::Pickup<>Node3D<>::
-README.md::TextFile::-1::1797323348::0::1::::<><>::
+README.md::TextFile::-1::1797323512::0::1::::<><>::
 rover_shot.gd::GDScript::-1::1797236093::0::1::::RoverShot<>Node3D<>::
 save_game.gd::GDScript::-1::1797146761::0::1::::SaveGame<>RefCounted<>::
 settings.gd::GDScript::-1::1797198472::0::1::::GameSettings<>RefCounted<>::
@@ -33,7 +33,7 @@ stage.gd::GDScript::-1::1797316276::0::1::::Stage<>Node<>::
 stage_def.gd::GDScript::-1::1797316276::0::1::::StageDef<>RefCounted<>::
 stage_sky.gdshader::Shader::-1::1797147042::0::1::::<><>::
 station.gd::GDScript::-1::1797216880::0::1::::Station<>Node3D<>::
-suit_prints.gd::GDScript::-1::1797323129::0::1::::SuitPrints<>RefCounted<>::
+suit_prints.gd::GDScript::-1::1797323488::0::1::::SuitPrints<>RefCounted<>::
 suit_textures.gd::GDScript::-1::1797015620::0::1::::SuitTextures<>RefCounted<>::
 takeoff.gd::GDScript::-1::1797180948::0::1::::Takeoff<>Node<>::
 toy_mesh.gd::GDScript::-1::1797034964::0::1::::ToyMesh<>RefCounted<>::
@@ -64,7 +64,7 @@ y.svg::CompressedTexture2D::7688216751124231533::1797319736::1797319785::1::::<>
 engineer.png::CompressedTexture2D::6464588302190382967::1796975286::1797035058::1::::<><>::
 explorer.png::CompressedTexture2D::2823295651660206325::1796975286::1797035058::1::::<><>::
 scientist.png::CompressedTexture2D::1463546139084867993::1796975286::1797035058::1::::<><>::
-::res://art/faces/::1797323314
+::res://art/faces/::1797323352
 engineer.png::CompressedTexture2D::9157828786235974678::1796975285::1797035058::1::::<><>::
 explorer.png::CompressedTexture2D::9052122241111100324::1796975285::1797035058::1::::<><>::
 scientist.png::CompressedTexture2D::2471156660924408737::1796975286::1797035059::1::::<><>::
