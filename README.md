@@ -269,3 +269,8 @@ surface, not an angle.
 | Camera framing | `SHOULDER` and `THIRD` in `camera_rig.gd` |
 | Follower delay / distance / side | `SLOTS` in `astronaut.gd` |
 | Follower catch-up distance | `RECOVER_DISTANCE` in `astronaut.gd` |
+
+## Hair, glitter sprites and sunset on Aldebaran
+- Hair: Lena (engineer) has a rounded chin-length **bob** with a curved fringe, Yuki (explorer) has **pigtails** with yellow hair ties and bangs, Rafael keeps his short hair, now with a small quiff (`hair_styles.gd`). `tests/shot_hair.gd` renders head close-ups.
+- Glitter sprites now **gather** loose glitter within 15 m (up to 4, the orb swells a little) and tip it out near the lead when they come close. They still shed a little glitter now and then.
+- Aldebaran has a **day/night cycle** (`"cycle"` in `stage_def.gd`, 240 s per day): the light dims toward sunset (never below about a third of the sun) and the glowing mushrooms shine up to three times brighter. `tests/t_aldebaran.gd` covers it.

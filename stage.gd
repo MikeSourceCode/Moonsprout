@@ -16,6 +16,10 @@ var sky_mat: ShaderMaterial
 var scenery_count := 0
 var _env: Environment
 var _sun: DirectionalLight3D
+var _fill: DirectionalLight3D
+var _glow_mats: Array = []          # emissive plant materials that glow brighter at dusk
+var clock := 0.0                    # seconds into the day
+var dusk := 0.0                     # 0 = bright midday, 1 = deep sunset (only planets with a "cycle")
 var _weather: CPUParticles3D
 
 
@@ -30,6 +34,7 @@ func setup(main_node: Node3D, stage_id: String) -> void:
 func apply_look(env: Environment, sun: DirectionalLight3D, fill: DirectionalLight3D, ground: ShaderMaterial) -> void:
 	_env = env
 	_sun = sun
+	_fill = fill
 	sun.light_color = def["sun_color"]
 	sun.light_energy = float(def["sun_energy"])
 	fill.light_color = def["fill_color"]
@@ -83,7 +88,9 @@ func apply_look(env: Environment, sun: DirectionalLight3D, fill: DirectionalLigh
 		_build_weather(def["weather"])
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	if float(def.get("cycle", 0.0)) > 0.0:
+		set_clock(clock + delta)
 	var cam := get_viewport().get_camera_3d()
 	if cam == null or cam.global_position.length() < 1.0:
 		return
@@ -92,6 +99,22 @@ func _process(_delta: float) -> void:
 		sky_mat.set_shader_parameter("up", up)
 	if _weather != null:
 		_follow_weather(cam, up)
+
+
+## Day and night on planets with a "cycle" (seconds per day): the light dims toward sunset (never fully dark, it
+## is a game for kids) and the glowing plants shine brighter.
+func set_clock(t: float) -> void:
+	var period := float(def.get("cycle", 0.0))
+	if period <= 0.0 or _env == null:
+		return
+	clock = t
+	dusk = 0.5 - 0.5 * cos(t * TAU / period)
+	var day := 1.0 - 0.65 * dusk
+	_sun.light_energy = float(def["sun_energy"]) * day
+	_fill.light_energy = float(def["fill_energy"]) * (1.0 + 0.8 * dusk)
+	_env.ambient_light_energy = float(def["ambient_energy"]) * (1.0 - 0.45 * dusk)
+	for m in _glow_mats:
+		(m as StandardMaterial3D).emission_energy_multiplier = lerpf(1.4, 4.2, dusk)
 
 
 # ---------------------------------------------------------------- things in the sky
@@ -379,6 +402,7 @@ func _mushrooms(spots: Array, rng: RandomNumberGenerator) -> void:
 		m.emission_energy_multiplier = 1.4
 		m.roughness = 0.5
 		cap_mats.append(m)
+		_glow_mats.append(m)
 	var stems: Array = []
 	var caps: Array = [[], [], []]
 	for s in spots:

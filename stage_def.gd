@@ -86,6 +86,7 @@ const DEFS := {
 		"finds": {"prism_shard": 7, "glitter": 8, "glow_crystal": 3},
 		"supplies": {"prism_shard": 6, "glitter": 8},
 		"sprites": 2,
+		"cycle": 240.0,                      # seconds per day: the plants glow brighter toward sunset
 		"earth": false,
 		"stars": false,
 		"soil_light": Color(0.62, 0.36, 0.74), "soil_dark": Color(0.34, 0.18, 0.50),

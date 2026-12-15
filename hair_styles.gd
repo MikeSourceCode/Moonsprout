@@ -4,7 +4,7 @@ extends RefCounted
 ## toy minifigure. Coordinates are in the model's `upper` space: the head is a cylinder of radius 0.2,
 ## y 0.62 .. 0.92, facing -Z. Keep the fringe above y 0.85 so the printed brows stay visible.
 
-const STYLES := ["wavy", "bob", "short"]
+const STYLES := ["wavy", "bob", "short", "pigtails"]
 
 
 static func build(style: String, parent: Node3D, mat: Material) -> void:
@@ -13,6 +13,8 @@ static func build(style: String, parent: Node3D, mat: Material) -> void:
 			_wavy(parent, mat)
 		"bob":
 			_bob(parent, mat)
+		"pigtails":
+			_pigtails(parent, mat)
 		_:
 			_short(parent, mat)
 
@@ -40,14 +42,50 @@ static func _wavy(p: Node3D, m: Material) -> void:
 	_blob(p, m, Vector3(0.08, 0.60, 0.24), Vector3(0.07, 0.04, 0.05))
 
 
-# Straight bob with a blunt fringe (Lena).
+# Chin-length bob (Lena): a rounded helmet of hair that curls under at the ends, with a blunt, slightly curved
+# fringe. Everything is made of overlapping blobs so the outline is smooth, not blocky.
 static func _bob(p: Node3D, m: Material) -> void:
-	_blob(p, m, Vector3(0.0, 0.93, 0.0), Vector3(0.235, 0.14, 0.235))
-	_block(p, m, Vector3(0.44, 0.30, 0.10), Vector3(0.0, 0.77, 0.19))
+	_blob(p, m, Vector3(0.0, 0.93, 0.0), Vector3(0.24, 0.145, 0.24))                    # crown
+	_blob(p, m, Vector3(0.0, 0.79, 0.085), Vector3(0.235, 0.20, 0.175))                 # back mass
 	for side in [-1.0, 1.0]:
-		_block(p, m, Vector3(0.06, 0.26, 0.36), Vector3(side * 0.205, 0.79, 0.03))
-		_block(p, m, Vector3(0.07, 0.11, 0.07), Vector3(side * 0.17, 0.865, -0.17))
-	_block(p, m, Vector3(0.28, 0.06, 0.06), Vector3(0.0, 0.895, -0.185))
+		_blob(p, m, Vector3(side * 0.197, 0.77, 0.0), Vector3(0.058, 0.175, 0.165))     # side curtains
+		_blob(p, m, Vector3(side * 0.17, 0.635, 0.035), Vector3(0.075, 0.05, 0.14))      # ends curl under
+		_blob(p, m, Vector3(side * 0.10, 0.625, 0.165), Vector3(0.085, 0.048, 0.07))     # back corners tuck in
+	_blob(p, m, Vector3(0.0, 0.625, 0.19), Vector3(0.14, 0.048, 0.06))                    # nape line
+	# curved blunt fringe: five lumps following the forehead
+	for i in 5:
+		var x := -0.14 + i * 0.07
+		var z := -0.188 + 0.045 * pow(x / 0.14, 2.0)
+		_blob(p, m, Vector3(x, 0.893, z), Vector3(0.062, 0.046, 0.05))
+	_blob(p, m, Vector3(-0.185, 0.865, -0.1), Vector3(0.04, 0.07, 0.07))                  # sideburn locks frame the face
+	_blob(p, m, Vector3(0.185, 0.865, -0.1), Vector3(0.04, 0.07, 0.07))
+
+
+# Two high pigtails (Yuki): bangs across the forehead, two tails tied at the sides of the head with yellow bands,
+# each tapering and flicking out at the tip.
+static func _pigtails(p: Node3D, m: Material) -> void:
+	_blob(p, m, Vector3(0.0, 0.93, 0.0), Vector3(0.24, 0.145, 0.24))                    # crown
+	_blob(p, m, Vector3(0.0, 0.84, 0.10), Vector3(0.20, 0.13, 0.13))                    # back of the head
+	# side-swept bangs
+	_blob(p, m, Vector3(-0.11, 0.893, -0.17), Vector3(0.075, 0.05, 0.055))
+	_blob(p, m, Vector3(0.0, 0.90, -0.178), Vector3(0.085, 0.052, 0.055))
+	_blob(p, m, Vector3(0.11, 0.893, -0.17), Vector3(0.075, 0.05, 0.055))
+	_blob(p, m, Vector3(-0.185, 0.87, -0.09), Vector3(0.04, 0.07, 0.07))
+	_blob(p, m, Vector3(0.185, 0.87, -0.09), Vector3(0.04, 0.07, 0.07))
+	var tie := StandardMaterial3D.new()
+	tie.albedo_color = Color(1.0, 0.82, 0.15)
+	tie.roughness = 0.35
+	for side in [-1.0, 1.0]:
+		var root := Vector3(side * 0.225, 0.83, 0.075)
+		_blob(p, m, root + Vector3(side * -0.02, 0.0, 0.0), Vector3(0.05, 0.06, 0.06))   # gathered base
+		_blob(p, tie, root + Vector3(side * 0.035, -0.03, 0.01), Vector3(0.038, 0.038, 0.038))   # hair band
+		for i in 11:
+			var t := float(i) / 10.0
+			var x: float = side * (0.285 + 0.07 * t + 0.03 * sin(t * PI))
+			var y := 0.775 - 0.0425 * float(i) + 0.02 * t * t
+			var r := 0.062 - 0.026 * t
+			_blob(p, m, Vector3(x, y, 0.085 + 0.006 * float(i)), Vector3(r, 0.045 - 0.012 * t, r))
+		_blob(p, m, Vector3(side * 0.375, 0.29 + 0.35, 0.16), Vector3(0.028, 0.034, 0.028))   # the flicked tip
 
 
 # Short cropped hair with a spiky fringe (Rafael).
@@ -60,6 +98,7 @@ static func _short(p: Node3D, m: Material) -> void:
 	for side in [-1.0, 1.0]:
 		_block(p, m, Vector3(0.045, 0.13, 0.12), Vector3(side * 0.205, 0.82, -0.02))
 	_block(p, m, Vector3(0.38, 0.14, 0.06), Vector3(0.0, 0.84, 0.205))
+	_blob(p, m, Vector3(0.03, 0.975, -0.08), Vector3(0.12, 0.05, 0.15))                   # a small quiff on top
 
 
 static func _blob(parent: Node3D, mat: Material, pos: Vector3, radii: Vector3) -> MeshInstance3D:

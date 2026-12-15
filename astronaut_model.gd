@@ -47,7 +47,7 @@ var _air := 0.0
 var _duck := 0.0
 
 
-## `look` (all optional): "skin" Color of the head, "hair_style" ("wavy", "bob", "short"), "eye" Color,
+## `look` (all optional): "skin" Color of the head, "hair_style" ("wavy", "bob", "short", "pigtails"), "eye" Color,
 ## "brow_slope", "mouth_down" for the printed face, "face" / "chest" Texture2D for the old portrait art.
 ## Everything is glossy moulded plastic with chamfered edges: sculpted hair, a printed face, a raised chest
 ## control panel, a collar ring, knee pads, elbow bands and C-shaped clip hands.

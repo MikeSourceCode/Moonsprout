@@ -34,7 +34,7 @@ func _run() -> void:
 		_check("%s: stage node and id" % id, main.stage != null and main.stage.id == id)
 		var mat: ShaderMaterial = main._moon_mat
 		_check("%s: ground colour" % id, (mat.get_shader_parameter("light_soil") as Color).is_equal_approx(def["soil_light"]))
-		_check("%s: sun" % id, is_equal_approx(main._sun.light_energy, float(def["sun_energy"])) and main._sun.light_color.is_equal_approx(def["sun_color"]))
+		_check("%s: sun" % id, main._sun.light_energy <= float(def["sun_energy"]) + 0.001 and main._sun.light_energy >= float(def["sun_energy"]) * 0.34 and main._sun.light_color.is_equal_approx(def["sun_color"]))
 		var sky_on: bool = not (def["sky"] as Dictionary).is_empty()
 		_check("%s: sky %s" % [id, "dome" if sky_on else "black space"], (main._env.background_mode == Environment.BG_SKY) == sky_on)
 		_check("%s: fog" % id, main._env.fog_enabled == not (def["fog"] as Dictionary).is_empty())
