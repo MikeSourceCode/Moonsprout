@@ -139,6 +139,10 @@ func _ready() -> void:
 	# Character art is switched off for now (set USE_CHARACTER_ART to bring the portraits back).
 	var look := {"skin": role.skin, "hair_style": role.hair_style, "eye": role.eye_color,
 			"brow_slope": role.brow_slope, "mouth_down": role.mouth_down}
+	# Your own face picture, wrapped round the head: art/faces/<role>_wrap.png (384 x 160 or the same shape).
+	var wrap_path := role.face_path.replace(".png", "_wrap.png")
+	if role.face_path != "" and ResourceLoader.exists(wrap_path):
+		look["face_wrap"] = load(wrap_path)
 	if USE_CHARACTER_ART:
 		if role.face_path != "" and ResourceLoader.exists(role.face_path):
 			look["face"] = load(role.face_path)

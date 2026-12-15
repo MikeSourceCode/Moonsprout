@@ -58,36 +58,89 @@ static func chest_panel(accent: Color) -> ImageTexture:
 
 
 # ---------------------------------------------------------------- the face
-## Printed face: eyes (white, coloured iris, pupil, highlight), brows, nose and a small mouth.
-## `brow_slope` 0 = calm, 1 = very stern (brows slant down toward the nose).
+## Size of the printed face band on the head, in metres, and its texture (1000 pixels per metre).
+## The band wraps round the front of the cylinder head: FACE_SPAN_DEG each side of the middle.
+const FACE_W := 384
+const FACE_H := 160
+const FACE_SPAN_DEG := 55.0
+const FACE_HALF_H := 0.08
+
+
+## Anime-style printed face for the curved band: big glossy eyes (dark upper lash line with a flick, white,
+## shaded coloured iris, pupil and two highlights), a soft eyelid crease, curved brows, rosy cheeks with a few
+## hatch strokes, a tiny nose and a small smile. `brow_slope` 0..1 tilts the brows toward stern, `mouth_down`
+## 0..1 flattens the smile (kept gentle: it is a game for kids).
 static func face(eye: Color, brow: Color, brow_slope: float, mouth_down := 0.0) -> ImageTexture:
-	var key := "face%s%s%s%s" % [eye, brow, brow_slope, mouth_down]
+	var key := "face2%s%s%s%s" % [eye, brow, brow_slope, mouth_down]
 	if _cache.has(key):
 		return _cache[key]
-	var w := 160
-	var h := 136
+	var w := FACE_W
+	var h := FACE_H
 	var img := _canvas(w, h)
-	var ink := Color(0.12, 0.09, 0.1)
+	var lash := Color(0.2, 0.1, 0.1)
 	var cx := w * 0.5
-	var ey := 62.0
+	var ey := 80.0
+	var tilt := (brow_slope - 0.4) * 9.0                  # + = inner end lower
+	var K := 1.3                                          # eye size
 	for side in [-1.0, 1.0]:
-		var ex: float = cx + side * 31.0
-		_ellipse(img, ex, ey, 17.0, 11.5, ink)                                 # outline
-		_ellipse(img, ex, ey, 15.0, 9.5, Color(0.98, 0.98, 0.98))              # white
-		_circle(img, ex, ey + 0.5, 8.5, eye)                                  # iris
-		_circle(img, ex, ey + 0.5, 4.2, ink)                                   # pupil
-		_circle(img, ex - 3.0, ey - 3.0, 2.2, Color(1, 1, 1))                  # highlight
-		_line(img, Vector2(ex - 18, ey - 7 + brow_slope * 2.0), Vector2(ex + 18, ey - 9 - brow_slope * 1.0), 3.2, ink)   # upper lid
-		# brow: the inner end sits lower when stern
-		var inner := Vector2(cx + side * 13.0, ey - 21.0 + brow_slope * 9.0)
-		var outer := Vector2(cx + side * 49.0, ey - 28.0 - brow_slope * 2.0)
-		_line(img, inner, outer, 6.0, brow)
-	_line(img, Vector2(cx - 1.5, 84), Vector2(cx - 4.0, 92), 1.8, Color(0.75, 0.5, 0.45, 0.8))      # nose
-	var m0 := Vector2(cx - 17, 108)
-	var m1 := Vector2(cx, 108 + mouth_down * 3.0)
-	var m2 := Vector2(cx + 17, 108)
-	_line(img, m0, m1, 3.6, Color(0.62, 0.24, 0.26))
-	_line(img, m1, m2, 3.6, Color(0.62, 0.24, 0.26))
+		var ex: float = cx + side * 66.0
+		# blush first, so the eye sits on top of it
+		_soft_ellipse(img, cx + side * 98.0, 128.0, 30.0, 13.0, Color(1.0, 0.42, 0.48, 0.5))
+		for k in 3:
+			var hx: float = cx + side * (88.0 + k * 9.0)
+			_line(img, Vector2(hx - 3.0, 133.0), Vector2(hx + 3.0, 122.0), 2.0, Color(1.0, 0.75, 0.78, 0.65))
+		# white of the eye, a touch of shade under the lid
+		_ellipse(img, ex, ey, 33.0 * K, 34.0 * K, Color(0.97, 0.97, 0.99))
+		_ellipse(img, ex, ey - 22.0 * K, 30.0 * K, 11.0 * K, Color(0.82, 0.83, 0.9, 0.55))
+		# iris: dark rim, body, light lower glow
+		_ellipse(img, ex, ey + 2.0 * K, 25.0 * K, 30.0 * K, eye.darkened(0.6))
+		_ellipse(img, ex, ey + 3.0 * K, 22.5 * K, 27.5 * K, eye)
+		_ellipse(img, ex, ey + 12.0 * K, 17.0 * K, 14.0 * K, eye.lightened(0.3))
+		_ellipse(img, ex, ey + 16.0 * K, 11.0 * K, 7.0 * K, eye.lightened(0.55))
+		_ellipse(img, ex, ey + 1.0 * K, 10.5 * K, 16.0 * K, Color(0.07, 0.05, 0.08))     # pupil
+		_circle(img, ex - 9.0 * K, ey - 10.0 * K, 8.0 * K, Color(1, 1, 1))               # big highlight
+		_circle(img, ex + 11.0 * K, ey + 11.0 * K, 3.6 * K, Color(1, 1, 1, 0.95))        # small highlight
+		# upper lash line: a thick arc over the eye, thicker toward the outer corner, with a little flick
+		var prev := Vector2.ZERO
+		for i in 15:
+			var t := PI * (1.12 + 0.76 * float(i) / 14.0)
+			var p := Vector2(ex + cos(t) * 35.0 * K, ey + sin(t) * 36.0 * K + 3.0 * K)
+			if i > 0:
+				var outer := absf(p.x - cx) > absf(ex - cx)
+				_line(img, prev, p, 8.5 if outer else 7.0, lash)
+			prev = p
+		var corner := Vector2(ex + side * 34.0 * K, ey - 6.0 * K)
+		_line(img, corner, corner + Vector2(side * 12.0, -7.0), 5.5, lash)               # outer flick
+		_line(img, Vector2(ex - side * 31.0 * K, ey - 3.0 * K), Vector2(ex - side * 35.0 * K, ey + 6.0 * K), 3.5, lash)
+		# soft lower lid
+		for i in 8:
+			var t0 := PI * (0.2 + 0.6 * float(i) / 8.0)
+			var t1 := PI * (0.2 + 0.6 * float(i + 1) / 8.0)
+			_line(img, Vector2(ex + cos(t0) * 31.0 * K, ey + sin(t0) * 32.0 * K), Vector2(ex + cos(t1) * 31.0 * K, ey + sin(t1) * 32.0 * K), 2.2, Color(0.5, 0.3, 0.3, 0.45))
+		# brow: a gentle arch, inner end a little lower
+		var b0 := Vector2(cx + side * 30.0, 31.0 + tilt)
+		var b1 := Vector2(cx + side * 74.0, 22.0)
+		var b2 := Vector2(cx + side * 112.0, 31.0 - tilt * 0.3)
+		var bp := b0
+		for i in 1 + 10:
+			var tt := float(i) / 10.0
+			var q := b0.lerp(b1, tt).lerp(b1.lerp(b2, tt), tt)
+			if i > 0:
+				_line(img, bp, q, 5.5 - 2.0 * absf(tt - 0.5), brow)
+			bp = q
+	# nose: a soft pinkish dot with a bright spot
+	_soft_ellipse(img, cx, 126.0, 7.0, 5.0, Color(0.92, 0.55, 0.5, 0.6))
+	_circle(img, cx - 2.0, 124.0, 1.8, Color(1.0, 0.95, 0.9, 0.9))
+	# mouth: a small smile with a pink lower lip
+	var smile := lerpf(7.0, 0.5, clampf(mouth_down, 0.0, 1.0))
+	var mp := Vector2(cx - 15.0, 144.0)
+	for i in 1 + 8:
+		var tt := float(i) / 8.0
+		var q := Vector2(cx - 15.0 + 30.0 * tt, 144.0 + sin(tt * PI) * smile)
+		if i > 0:
+			_line(img, mp, q, 3.2, Color(0.62, 0.26, 0.3))
+		mp = q
+	_soft_ellipse(img, cx, 150.0 + smile * 0.3, 9.0, 3.5, Color(1.0, 0.55, 0.6, 0.8))
 	return _finish(key, img, w, h)
 
 
@@ -180,6 +233,21 @@ static func _ellipse(img: Image, cx: float, cy: float, rx: float, ry: float, c: 
 			var dy := (float(y) + 0.5) / SS - cy
 			if (dx * dx) / (rx * rx) + (dy * dy) / (ry * ry) <= 1.0:
 				_blend(img, x, y, c)
+
+
+## An ellipse that fades out toward its edge (blush, soft shading).
+static func _soft_ellipse(img: Image, cx: float, cy: float, rx: float, ry: float, c: Color) -> void:
+	var x0 := int(floor((cx - rx) * SS))
+	var x1 := int(ceil((cx + rx) * SS))
+	var y0 := int(floor((cy - ry) * SS))
+	var y1 := int(ceil((cy + ry) * SS))
+	for y in range(y0, y1 + 1):
+		for x in range(x0, x1 + 1):
+			var dx := (float(x) / SS - cx) / rx
+			var dy := (float(y) / SS - cy) / ry
+			var d := dx * dx + dy * dy
+			if d < 1.0:
+				_blend(img, x, y, Color(c.r, c.g, c.b, c.a * (1.0 - d) * (1.0 - d * 0.3)))
 
 
 static func _line(img: Image, p: Vector2, q: Vector2, width: float, c: Color) -> void:

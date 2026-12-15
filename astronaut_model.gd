@@ -104,7 +104,11 @@ func build(accent: Color, hair: Color, look: Dictionary = {}) -> void:
 
 	# Head (skin-coloured moulded plastic) with a printed face
 	_cyl(upper, 0.20, 0.30, Vector3(0.0, 0.77, 0.0), skin_m, Vector3.ZERO, 48)
-	if look.has("face"):
+	if look.has("face_wrap"):
+		# your own picture of a face (art/faces/<role>_wrap.png), wrapped round the front of the head
+		var wrap := _mesh(upper, ToyMesh.curved_strip(0.204, SuitPrints.FACE_HALF_H, SuitPrints.FACE_SPAN_DEG, 24), Vector3(0.0, 0.78, 0.0), _print_material(look["face_wrap"]))
+		wrap.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	elif look.has("face"):
 		var face := QuadMesh.new()
 		face.size = Vector2(0.30, 0.30)
 		var face_mi := _mesh(upper, face, Vector3(0.0, 0.77, -0.206), _face_material(look["face"]))
@@ -114,7 +118,7 @@ func build(accent: Color, hair: Color, look: Dictionary = {}) -> void:
 		var brow_c := hair.darkened(0.35)
 		var tex := SuitPrints.face(look.get("eye", Color(0.3, 0.3, 0.35)), brow_c,
 				look.get("brow_slope", 0.6), look.get("mouth_down", 0.5))
-		var strip := _mesh(upper, ToyMesh.curved_strip(0.204, 0.115, 42.0), Vector3(0.0, 0.765, 0.0), _print_material(tex))
+		var strip := _mesh(upper, ToyMesh.curved_strip(0.204, SuitPrints.FACE_HALF_H, SuitPrints.FACE_SPAN_DEG, 24), Vector3(0.0, 0.78, 0.0), _print_material(tex))
 		strip.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 	# Sculpted hair
