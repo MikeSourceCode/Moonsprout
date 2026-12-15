@@ -19,7 +19,7 @@ static func build(style: String, parent: Node3D, mat: Material) -> void:
 			_short(parent, mat)
 
 
-# Long wavy hair swept to one side (Yuki): cap, wavy side locks, back mass tapering to the collar.
+# Long wavy hair swept to one side (Vicka): cap, wavy side locks, back mass tapering to the collar.
 static func _wavy(p: Node3D, m: Material) -> void:
 	_blob(p, m, Vector3(0.0, 0.93, 0.0), Vector3(0.235, 0.14, 0.235))
 	# swept fringe: overlapping lumps rising to the right, a parting on the left
@@ -61,7 +61,7 @@ static func _bob(p: Node3D, m: Material) -> void:
 	_blob(p, m, Vector3(0.185, 0.865, -0.1), Vector3(0.04, 0.07, 0.07))
 
 
-# Two high pigtails (Yuki): bangs across the forehead, two tails tied at the sides of the head with yellow bands,
+# Two high pigtails (Vicka): bangs across the forehead, two tails tied at the sides of the head with yellow bands,
 # each tapering and flicking out at the tip.
 static func _pigtails(p: Node3D, m: Material) -> void:
 	_blob(p, m, Vector3(0.0, 0.93, 0.0), Vector3(0.24, 0.145, 0.24))                    # crown

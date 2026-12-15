@@ -199,7 +199,7 @@ follow. What a character can DO lives in its role, one file each in `roles/`:
 
 | Role | Suit | Tool | Skill today | Planned |
 |---|---|---|---|---|
-| Explorer (Yuki Tanaka) | orange | climbing axe + rope coil | axe swing | anchor the rope, climb |
+| Explorer (Vicka Romakhova) | orange | climbing axe + rope coil | axe swing | anchor the rope, climb |
 | Engineer (Lena Kowalski) | blue | blowtorch (hold), hammer on the belt | torch flame | repair, build |
 | Scientist (Rafael Ortega) | green | retractable claw hand (claw-machine style) | claw shoots 4.5 m, grabs, reels in | lab work, planting, experiments |
 
@@ -271,7 +271,7 @@ surface, not an angle.
 | Follower catch-up distance | `RECOVER_DISTANCE` in `astronaut.gd` |
 
 ## Hair, glitter sprites and sunset on Aldebaran
-- Hair: Lena (engineer) has a rounded chin-length **bob** with a curved fringe, Yuki (explorer) has **pigtails** with yellow hair ties and bangs, Rafael keeps his short hair, now with a small quiff (`hair_styles.gd`). `tests/shot_hair.gd` renders head close-ups.
+- Hair: Lena (engineer) has a rounded chin-length **bob** with a curved fringe, Vicka (explorer) has **pigtails** with yellow hair ties and bangs, Rafael keeps his short hair, now with a small quiff (`hair_styles.gd`). `tests/shot_hair.gd` renders head close-ups.
 - Glitter sprites now **gather** loose glitter within 15 m (up to 4, the orb swells a little) and tip it out near the lead when they come close. They still shed a little glitter now and then.
 - Aldebaran has a **day/night cycle** (`"cycle"` in `stage_def.gd`, 240 s per day): the light dims toward sunset (never below about a third of the sun) and the glowing mushrooms shine up to three times brighter. `tests/t_aldebaran.gd` covers it.
 
@@ -285,4 +285,4 @@ To use your own face art instead, drop a picture named `art/faces/<role>_wrap.pn
 
 Rafael (scientist) uses your angry-face picture (printed 1.4x, `SuitPrints.WRAP_SCALE`): `art/faces/scientist_wrap.png`. The band's width follows the picture's shape (so it is not stretched), the edges are feathered, and his skin colour is set to match. Delete that file to go back to the drawn face.
 
-Lena (engineer) and Yuki (explorer) now use the face picture you generated (`art/faces/engineer_wrap.png`, `explorer_wrap.png`; Yuki's is the same face with blue-grey eyes). The drawn anime face in `SuitPrints.face` is only the fallback for a role with no `_wrap.png`.
+Lena (engineer) and Vicka (explorer) now use the face picture you generated (`art/faces/engineer_wrap.png`, `explorer_wrap.png`; Vicka's is the same face with blue-grey eyes). The drawn anime face in `SuitPrints.face` is only the fallback for a role with no `_wrap.png`.
