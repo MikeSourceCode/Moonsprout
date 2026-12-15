@@ -128,7 +128,7 @@ floodlight.gd::GDScript::-1::1797216880::0::1::::Floodlight<>Station<>::
 galley.gd::GDScript::-1::1797216880::0::1::::Galley<>Station<>::
 hydro_bed.gd::GDScript::-1::1796974778::0::1::::HydroBed<>Station<>::
 lab.gd::GDScript::-1::1796974778::0::1::::Lab<>Station<>::
-::res://tests/::1797319847
+::res://tests/::1797319886
 README.md::TextFile::-1::1796880177::0::1::::<><>::
 shot_glyphs.gd::GDScript::-1::1797319639::0::1::::<>SceneTree<>::
 shot_hair.gd::GDScript::-1::1797272499::0::1::::<>SceneTree<>::
@@ -136,14 +136,14 @@ shot_rover.gd::GDScript::-1::1797236204::0::1::::<>SceneTree<>::
 shot_scenery.gd::GDScript::-1::1797147198::0::1::::<>SceneTree<>::
 shot_stages.gd::GDScript::-1::1797147046::0::1::::<>SceneTree<>::
 shot_takeoff.gd::GDScript::-1::1797144474::0::1::::<>SceneTree<>::
-t_aldebaran.gd::GDScript::-1::1797316458::0::1::::<>SceneTree<>::
+t_aldebaran.gd::GDScript::-1::1797319886::0::1::::<>SceneTree<>::
 t_cam.gd::GDScript::-1::1796951006::0::1::::<>SceneTree<>::
 t_crew.gd::GDScript::-1::1797157205::0::1::::<>SceneTree<>::
 t_drones.gd::GDScript::-1::1797058801::0::1::::<>SceneTree<>::
 t_extras.gd::GDScript::-1::1797232959::0::1::::<>SceneTree<>::
 t_follow.gd::GDScript::-1::1796880206::0::1::::<>SceneTree<>::
 t_gamepad.gd::GDScript::-1::1797319847::0::1::::<>SceneTree<>::
-t_glyphs.gd::GDScript::-1::1797319574::0::1::::<>SceneTree<>::
+t_glyphs.gd::GDScript::-1::1797319886::0::1::::<>SceneTree<>::
 t_intro.gd::GDScript::-1::1797156510::0::1::::<>SceneTree<>::
 t_inventory.gd::GDScript::-1::1796894770::0::1::::<>SceneTree<>::
 t_missions.gd::GDScript::-1::1797216929::0::1::::<>SceneTree<>::
