@@ -46,7 +46,7 @@ const CONTROLS := [
 	["Eat a hot meal", "H", "D-pad Up"],
 	["Camera: shoulder / third person", "V", "R3 (press right stick)"],
 	["Build mode (engineer)", "B", "D-pad Down"],
-	["Choose station / place it", "[ ]  /  Enter", "D-pad Left, Right  /  Y"],
+	["Choose station / place it", "[ ]  /  Enter", "D-pad Left / D-pad Right  /  Y"],
 	["Inventory: pick up / put down", "Click", "A"],
 	["Inventory: send across / split", "Shift+click / right-click", "Y / L3"],
 	["Inventory: drop the stack on the ground", "G / middle-click", "R3"],
@@ -186,6 +186,92 @@ static func hint(action: String) -> String:
 	if using_pad:
 		return "(%s)" % ACTION_PAD.get(action, "?")
 	return "[%s]" % ACTION_KEY.get(action, "?")
+
+
+## Which icon file (art/buttons/<name>.svg) shows a controller button name from ACTION_PAD / CONTROLS.
+## Only the first button of "RT / X" or "Back+A" counts; names with no picture return "".
+const GLYPH_NAMES := {
+	"A": "a", "B": "b", "X": "x", "Y": "y", "LB": "lb", "RB": "rb", "LT": "lt", "RT": "rt", "L3": "l3", "R3": "r3",
+	"Start": "start", "Back": "back", "D-pad Up": "dpad_up", "D-pad Down": "dpad_down",
+	"D-pad Left": "dpad_left", "D-pad Right": "dpad_right",
+}
+static var _glyphs := {}
+
+
+## The picture for a controller button name ("Y", "D-pad Up", "RT / X" -> RT) or null.
+static func glyph_texture(button_name: String) -> Texture2D:
+	var first := button_name.split("/")[0].split("+")[0].strip_edges()
+	var file: String = GLYPH_NAMES.get(first, "")
+	if file == "":
+		return null
+	if not _glyphs.has(file):
+		var path := "res://art/buttons/%s.svg" % file
+		_glyphs[file] = load(path) if ResourceLoader.exists(path) else null
+	return _glyphs[file]
+
+
+## The picture for an action's controller button, or null (also null while the keyboard is in use).
+static func action_glyph(action: String) -> Texture2D:
+	return glyph_texture(ACTION_PAD.get(action, "")) if using_pad else null
+
+
+## Put "label + button hint" on a button. With a controller it shows the button picture (on the left, or on the
+## right when `icon_right`) and the plain label; with the keyboard it is the text "[E]" as before.
+static func set_hint(b: Button, action: String, label: String, icon_right := false) -> void:
+	var tex := action_glyph(action)
+	b.icon = tex
+	if tex == null:
+		b.text = (label + "  " + hint(action)) if icon_right else (hint(action) + "  " + label)
+		return
+	b.text = label
+	b.expand_icon = true
+	b.add_theme_constant_override("icon_max_width", 46)
+	b.add_theme_constant_override("h_separation", 10)
+	b.icon_alignment = HORIZONTAL_ALIGNMENT_RIGHT if icon_right else HORIZONTAL_ALIGNMENT_LEFT
+
+
+## Same, for text that already starts with the hint (station prompts: "(Y)  Repair the relay").
+static func set_hint_from_text(b: Button, action: String, text: String) -> void:
+	var prefix := hint(action) + "  "
+	set_hint(b, action, text.substr(prefix.length()) if text.begins_with(prefix) else text)
+	if not text.begins_with(prefix):
+		b.icon = null
+		b.text = text
+
+
+## A help-page cell such as "Y / L3" or "RT or X" or "Back+A": button names become pictures, the rest stays text.
+static func hint_row(cell: String, font_size := 18, icon_px := 30) -> Control:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 6)
+	var re := RegEx.new()
+	re.compile("\\b(D-pad Up|D-pad Down|D-pad Left|D-pad Right|Start|Back|LB|RB|LT|RT|L3|R3|A|B|X|Y)\\b")
+	var pos := 0
+	for m in re.search_all(cell):
+		if m.get_start() > pos:
+			row.add_child(_hint_label(cell.substr(pos, m.get_start() - pos), font_size))
+		var tex := glyph_texture(m.get_string())
+		if tex == null:
+			row.add_child(_hint_label(m.get_string(), font_size))
+		else:
+			var t := TextureRect.new()
+			t.texture = tex
+			t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			t.custom_minimum_size = Vector2(icon_px * tex.get_width() / float(tex.get_height()), icon_px)
+			t.tooltip_text = m.get_string()
+			row.add_child(t)
+		pos = m.get_end()
+	if pos < cell.length():
+		row.add_child(_hint_label(cell.substr(pos), font_size))
+	return row
+
+
+static func _hint_label(text: String, font_size: int) -> Label:
+	var l := Label.new()
+	l.text = text.strip_edges() if text.strip_edges() != "" else " "
+	l.add_theme_font_size_override("font_size", font_size)
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	return l
 
 
 ## The one-line help at the bottom of the screen.

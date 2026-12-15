@@ -54,7 +54,7 @@ func _ready() -> void:
 
 	var switch_b := Button.new()
 	_switch_b = switch_b
-	switch_b.text = "SWITCH  " + Gamepad.hint("switch_character")
+	Gamepad.set_hint(switch_b, "switch_character", "SWITCH", true)
 	switch_b.focus_mode = Control.FOCUS_NONE
 	switch_b.custom_minimum_size = Vector2(170.0, 56.0)
 	switch_b.add_theme_font_size_override("font_size", 20)
@@ -67,7 +67,7 @@ func _ready() -> void:
 	box.add_child(_make_action_button("DUCK", &"duck"))
 	var bag_b := Button.new()
 	_bag_b = bag_b
-	bag_b.text = "BAG  " + Gamepad.hint("inventory")
+	Gamepad.set_hint(bag_b, "inventory", "BAG", true)
 	bag_b.focus_mode = Control.FOCUS_NONE
 	bag_b.custom_minimum_size = Vector2(170.0, 44.0)
 	bag_b.add_theme_font_size_override("font_size", 20)
@@ -135,7 +135,7 @@ func _ready() -> void:
 
 	# Lander prompt, bottom centre. Also a button, so touch screens can use it.
 	_prompt = Button.new()
-	_prompt.text = Gamepad.hint("interact") + "  Open lander cargo bay"
+	Gamepad.set_hint(_prompt, "interact", "Open lander cargo bay")
 	_prompt.focus_mode = Control.FOCUS_NONE
 	_prompt.custom_minimum_size = Vector2(320.0, 52.0)
 	_prompt.add_theme_font_size_override("font_size", 22)
@@ -230,18 +230,18 @@ func set_lead(astronaut: Astronaut) -> void:
 		_portrait.texture = load(path) if path != "" and ResourceLoader.exists(path) else null
 		_portrait.visible = _portrait.texture != null
 	_crew_label.add_theme_color_override("font_color", astronaut.role.accent.lightened(0.35))
-	_skill_button.text = "%s  %s" % [astronaut.role.tool_name, Gamepad.hint("skill")]
+	Gamepad.set_hint(_skill_button, "skill", astronaut.role.tool_name, true)
 
 
 ## Re-word every key hint when the player picks up the other kind of device.
 func _refresh_hints() -> void:
 	_hints_pad = Gamepad.using_pad
 	if _switch_b != null:
-		_switch_b.text = "SWITCH  " + Gamepad.hint("switch_character")
-		_bag_b.text = "BAG  " + Gamepad.hint("inventory")
+		Gamepad.set_hint(_switch_b, "switch_character", "SWITCH", true)
+		Gamepad.set_hint(_bag_b, "inventory", "BAG", true)
 		_controls_label.text = Gamepad.controls_text()
 	if player != null and _skill_button != null:
-		_skill_button.text = "%s  %s" % [player.role.tool_name, Gamepad.hint("skill")]
+		Gamepad.set_hint(_skill_button, "skill", player.role.tool_name, true)
 
 
 func _process(delta: float) -> void:
@@ -261,11 +261,14 @@ func _process(delta: float) -> void:
 	_takeoff_btn.visible = not inventory_panel.visible and lander != null and player != null \
 		and lander.is_near(player.global_position) and Takeoff.objectives_met(get_tree())
 	if _takeoff_btn.visible:
-		_takeoff_btn.text = "%s  Complete the mission and take off" % Gamepad.hint("takeoff")
+		Gamepad.set_hint(_takeoff_btn, "takeoff", "Complete the mission and take off")
 	_near = _nearest_interactable()
 	_prompt.visible = not inventory_panel.visible and _near != null
 	if _prompt.visible:
-		_prompt.text = (Gamepad.hint("interact") + "  Open lander cargo bay") if _near == lander else _near.prompt_text(player)
+		if _near == lander:
+			Gamepad.set_hint(_prompt, "interact", "Open lander cargo bay")
+		else:
+			Gamepad.set_hint_from_text(_prompt, "interact", _near.prompt_text(player))
 
 
 func _unhandled_input(event: InputEvent) -> void:

@@ -132,7 +132,7 @@ func _run() -> void:
 	Gamepad.note_event(jb)
 	_check("controller hint", Gamepad.hint("interact") == "(Y)")
 	await _f(3)
-	_check("HUD relabels the bag button", main.hud._bag_b.text.contains("(L3)"), main.hud._bag_b.text)
+	_check("HUD shows the L3 picture on the bag button", main.hud._bag_b.text == "BAG" and main.hud._bag_b.icon == Gamepad.glyph_texture("L3"), main.hud._bag_b.text)
 	_check("help line changes", main.hud._controls_label.text.contains("R-stick"))
 
 	# --- Y uses, X and RT both fire the skill, L3 is the bag

@@ -306,7 +306,11 @@ func _build_controls_page() -> Control:
 		hl.modulate = Color(1.0, 0.85, 0.4)
 		grid.add_child(hl)
 	for row in Gamepad.CONTROLS:
-		for cell in row:
+		for ci in row.size():
+			var cell: String = row[ci]
+			if ci == 2:
+				grid.add_child(Gamepad.hint_row(cell))
+				continue
 			var l := Label.new()
 			l.text = cell
 			l.add_theme_font_size_override("font_size", 18)
