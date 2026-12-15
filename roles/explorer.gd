@@ -15,7 +15,7 @@ func _init() -> void:
 	brow_slope = 0.8
 	mouth_down = 0.4
 	person = "Yuki Tanaka"
-	skin = Color(0.99, 0.89, 0.79)
+	skin = Color(1.0, 0.906, 0.827)       # matches art/faces/explorer_wrap.png
 	face_path = "res://art/faces/explorer.png"
 	chest_path = "res://art/chests/explorer.png"
 	tool_name = "AXE"
