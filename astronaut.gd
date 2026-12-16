@@ -34,6 +34,12 @@ const LONG_JUMP_MIN_SPEED := 1.5     # needs a run-up
 const POUND_HANG := 0.15             # pause at the top before slamming down
 const POUND_SPEED := 20.0
 const POUND_RECOVER := 0.3           # can't move for this long after the slam
+# Jetpack: the two backpack tanks hold compressed air. After the double hop, HOLD jump to puff upward.
+const JET_TIME := 10.0               # seconds of thrust from a full tank
+const JET_ACCEL := 15.0              # thrust (gravity still pulls, so the net climb is gentle)
+const JET_MAX_UP := 4.6              # it will not make you climb faster than this
+const JET_DELAY := 0.15              # hold jump this long before the thrust starts (a tap is just a hop)
+const JET_REFILL := 0.5              # tank fraction refilled per second while standing on the ground
 const POUND_RADIUS := 4.0            # shockwave reach (hit by drones, phase 4)
 ## Portrait faces and suit-front textures from art/ (off: the plain minifigure look).
 const USE_CHARACTER_ART := false
@@ -81,6 +87,11 @@ var leader: Astronaut                 # who this one follows (null while leading
 
 var duck_amount := 0.0
 var jump_hold_ratio := 0.0
+var jet_fuel := 1.0                  # 0..1 of the compressed-air tank (JET_TIME seconds when full)
+var jetting := false                 # true while the thrust is on
+var _jet_hold := 0.0
+var _jet_fx: GPUParticles3D
+var _jet_loop: AudioStreamPlayer3D
 var spawn_point := Vector3.ZERO
 
 var follow_delay := 0.6
@@ -154,6 +165,10 @@ func _ready() -> void:
 
 	_dust = _make_dust()
 	add_child(_dust)
+	_jet_fx = _make_jet_fx()
+	model.upper.add_child(_jet_fx)
+	_jet_loop = Sfx.loop("jet_loop", self)
+	_jet_loop.volume_db = -9.0
 
 	spawn_point = global_position
 
@@ -236,6 +251,83 @@ func _update_physics(delta: float) -> void:
 		_lead_step(delta, up)
 	else:
 		_follow_step(delta, up)
+
+
+## Compressed-air jetpack. Jump, jump again (double hop), then hold jump: the tanks puff you upward until the
+## air runs out (JET_TIME). Standing on the ground refills them.
+func _jetpack_step(delta: float, up: Vector3, jump_down: bool, on_floor: bool, locked: bool) -> void:
+	if on_floor:
+		jet_fuel = minf(jet_fuel + JET_REFILL * delta, 1.0)
+	var can := jump_down and not on_floor and _air_jumps_left == 0 and not _jumping and not _pounding \
+			and not locked and jet_fuel > 0.0
+	_jet_hold = _jet_hold + delta if can else 0.0
+	var want := can and _jet_hold >= JET_DELAY
+	if want:
+		if velocity.dot(up) < JET_MAX_UP:
+			velocity += up * JET_ACCEL * delta
+		jet_fuel = maxf(jet_fuel - delta / JET_TIME, 0.0)
+	_set_jetting(want)
+
+
+func _set_jetting(on: bool) -> void:
+	if on == jetting:
+		return
+	jetting = on
+	if _jet_fx != null:
+		_jet_fx.emitting = on
+	if _jet_loop != null:
+		if on:
+			_jet_loop.play()
+		else:
+			_jet_loop.stop()
+
+
+func _make_jet_fx() -> GPUParticles3D:
+	var pm := ParticleProcessMaterial.new()
+	pm.direction = Vector3.DOWN
+	pm.spread = 9.0
+	pm.initial_velocity_min = 3.2
+	pm.initial_velocity_max = 4.6
+	pm.gravity = Vector3.ZERO
+	pm.damping_min = 1.0
+	pm.damping_max = 2.0
+	pm.scale_min = 0.7
+	pm.scale_max = 1.2
+	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	pm.emission_box_extents = Vector3(0.16, 0.02, 0.03)
+	var swell := Curve.new()
+	swell.add_point(Vector2(0.0, 0.5))
+	swell.add_point(Vector2(1.0, 1.9))
+	var swell_tex := CurveTexture.new()
+	swell_tex.curve = swell
+	pm.scale_curve = swell_tex
+	var fade := Gradient.new()
+	fade.set_color(0, Color(0.9, 0.97, 1.0, 0.95))
+	fade.set_color(1, Color(0.75, 0.88, 1.0, 0.0))
+	var ramp := GradientTexture1D.new()
+	ramp.gradient = fade
+	pm.color_ramp = ramp
+	var puff := SphereMesh.new()
+	puff.radius = 0.075
+	puff.height = 0.15
+	puff.radial_segments = 8
+	puff.rings = 4
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.vertex_color_use_as_albedo = true
+	puff.material = mat
+	var p := GPUParticles3D.new()
+	p.amount = 36
+	p.lifetime = 0.55
+	p.emitting = false
+	p.local_coords = false
+	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	p.visibility_aabb = AABB(Vector3(-3.0, -4.0, -3.0), Vector3(6.0, 6.0, 6.0))
+	p.process_material = pm
+	p.draw_pass_1 = puff
+	p.position = Vector3(0.0, 0.16, 0.39)           # under the two backpack tanks
+	return p
 
 
 func _lead_step(delta: float, up: Vector3) -> void:
@@ -336,6 +428,8 @@ func _lead_step(delta: float, up: Vector3) -> void:
 			_hold_time += delta
 		else:
 			_jumping = false
+
+	_jetpack_step(delta, up, jump_down, on_floor, locked)
 
 	var pre_vy := velocity.dot(up)        # speed INTO the ground, before move_and_slide() cancels it
 	move_and_slide()

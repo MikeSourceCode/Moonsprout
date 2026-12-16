@@ -37,6 +37,7 @@ const CONTROLS := [
 	["Move", "W A S D", "Left stick"],
 	["Look", "Right mouse drag", "Right stick"],
 	["Jump (tap again: double hop)", "Space", "A"],
+	["Jetpack (after the double hop, hold jump)", "Space (hold)", "A (hold)"],
 	["Duck, long jump, ground pound", "C or Ctrl", "B"],
 	["Use skill / tool (hold to keep hitting)", "Q", "RT or X"],
 	["Use / open / repair", "E", "Y"],

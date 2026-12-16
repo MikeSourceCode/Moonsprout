@@ -13,6 +13,7 @@ Small 3D lunar platformer prototype: astronauts on the moon, with farming and hy
   - **Double hop**: press Space again in mid-air (one extra jump per airtime).
   - **Chain hop**: land and jump again within 0.25 s; each hop is 15% higher, up to 3 in a row.
   - **Long jump**: run, hold duck (C) and press Space. Low, fast and far.
+  - **Jetpack**: the two backpack tanks hold compressed air. Jump, jump again (double hop), then HOLD jump: air puffs you upward for up to 10 seconds (`JET_TIME`). The AIR bar next to the hearts shows what is left; standing on the ground refills it. Tuning: the `JET_*` constants in `astronaut.gd`.
   - **Ground pound**: press duck (C) in mid-air. Hang, slam, dust ring and a shockwave
     (`Astronaut.ground_pounded` signal, plus `on_shockwave` on group `shockwave_listeners`).
 - V or the top-left button: over-the-shoulder / third-person

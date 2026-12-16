@@ -245,11 +245,52 @@ def build_place():
     return norm(out, 0.7)
 
 
+def jet_loop():
+    d = 2.4
+    hiss = bp(noise(d), 1800, 7500) * (0.8 + 0.3 * slow_noise(d, 5))
+    body = lp(noise(d), 700) * 0.35
+    return loopable(norm(hiss + body, 0.5), 0.3)
+
+
+def stud():
+    d = 0.32
+    a = np.sin(2 * np.pi * 1318 * t(d)) * env_decay(int(SR * d), 0.07)
+    b = np.zeros(len(a))
+    k = int(SR * 0.07)
+    b[k:] = np.sin(2 * np.pi * 1976 * t(d))[:len(a) - k] * env_decay(len(a) - k, 0.12)
+    return norm(attack(a + b + 0.2 * np.sin(2 * np.pi * 2637 * t(d)) * env_decay(len(a), 0.05), 0.002), 0.45)
+
+
+def stomp():
+    d = 0.7
+    thud = sweep(70, 28, d) * env_decay(int(SR * d), 0.18)
+    crunch = lp(noise(d), 500) * env_decay(int(SR * d), 0.09)
+    return norm(attack(thud + crunch * 0.8, 0.003), 0.8)
+
+
+def roar():
+    d = 1.3
+    base = np.sin(2 * np.pi * (70 + 25 * np.sin(2 * np.pi * 6 * t(d))) * t(d))
+    grit = lp(noise(d), 900) * 0.8
+    env = np.minimum(1, t(d) / 0.15) * env_decay(int(SR * d), 0.7)
+    return norm((base * 0.6 + grit) * env, 0.7)
+
+
+def shutter():
+    d = 0.22
+    a = bp(noise(d), 1500, 6000) * env_decay(int(SR * d), 0.012)
+    b = np.zeros(len(a))
+    k = int(SR * 0.09)
+    b[k:] = (bp(noise(d), 1000, 4000) * env_decay(int(SR * d), 0.02))[:len(a) - k]
+    return norm(a + b, 0.6)
+
+
 SOUNDS = {
     "torch_loop": torch_loop, "thruster_loop": thruster_loop, "axe_swing": axe_swing, "axe_hit": axe_hit,
     "claw_launch": claw_launch, "claw_grab": claw_grab, "claw_retract": claw_retract, "hatch": hatch,
     "land_thud": land_thud, "ground_pound": ground_pound, "land_soft": land_soft, "jump": jump,
     "hurt": hurt, "pickup": pickup, "chime": chime, "gate_open": gate_open, "build_place": build_place,
+    "jet_loop": jet_loop, "stud": stud, "stomp": stomp, "roar": roar, "shutter": shutter,
 }
 
 

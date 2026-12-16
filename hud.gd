@@ -12,6 +12,7 @@ var player: Astronaut                 # the current lead (set by set_lead)
 
 var _cam_button: Button
 var _jump_bar: ProgressBar
+var _air_bar: ProgressBar
 var _hearts: HeartBar
 var _bar_shown := 0.0
 var _skill_button: Button
@@ -95,6 +96,32 @@ func _ready() -> void:
 	_jump_bar.position = Vector2(16.0, 72.0)
 	_jump_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(_jump_bar)
+
+	# Jetpack air: a bar next to the portrait that drains while the jetpack is puffing.
+	_air_bar = ProgressBar.new()
+	_air_bar.min_value = 0.0
+	_air_bar.max_value = 1.0
+	_air_bar.value = 1.0
+	_air_bar.show_percentage = false
+	_air_bar.custom_minimum_size = Vector2(120.0, 14.0)
+	_air_bar.size = Vector2(120.0, 14.0)
+	_air_bar.position = Vector2(160.0, 100.0)
+	_air_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var fill := StyleBoxFlat.new()
+	fill.bg_color = Color(0.55, 0.85, 1.0)
+	fill.set_corner_radius_all(5)
+	var back := StyleBoxFlat.new()
+	back.bg_color = Color(0.1, 0.14, 0.2, 0.75)
+	back.set_corner_radius_all(5)
+	_air_bar.add_theme_stylebox_override("fill", fill)
+	_air_bar.add_theme_stylebox_override("background", back)
+	root.add_child(_air_bar)
+	var air_l := Label.new()
+	air_l.text = "AIR"
+	air_l.add_theme_font_size_override("font_size", 16)
+	air_l.position = Vector2(118.0, 94.0)
+	air_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(air_l)
 
 	# Hearts of the lead, under the jump bar.
 	_hearts = HeartBar.new()
@@ -254,6 +281,8 @@ func _process(delta: float) -> void:
 	_bar_shown = target if target > _bar_shown else lerpf(_bar_shown, target, 1.0 - exp(-8.0 * delta))
 	_jump_bar.value = _bar_shown
 	_hearts.health = player.health
+	_air_bar.value = player.jet_fuel
+	_air_bar.modulate = Color(1, 1, 1) if player.jet_fuel > 0.15 else Color(1.0, 0.65, 0.55)
 	_mission_clock -= delta
 	if _mission_clock <= 0.0:
 		_mission_clock = 0.5
