@@ -110,6 +110,9 @@ func save_data() -> Dictionary:
 	var items: Array = []
 	for p in get_tree().get_nodes_in_group("pickups"):
 		items.append({"id": p.item_id, "count": p.count, "pos": SaveGame.v3(p.global_position)})
+	var studs: Array = []
+	for s in get_tree().get_nodes_in_group("studs"):
+		studs.append([snappedf(s._home.x, 0.01), snappedf(s._home.y, 0.01), snappedf(s._home.z, 0.01), s.value])
 	var stations: Array = []
 	for st in get_tree().get_nodes_in_group("stations"):
 		stations.append({"kind": st.kind, "pos": SaveGame.v3(st.global_position), "facing": SaveGame.v3(st.facing), "state": st.save_state()})
@@ -117,7 +120,7 @@ func save_data() -> Dictionary:
 	for k in unlocked:
 		if unlocked[k]:
 			open_kinds.append(k)
-	return {"drones": drones, "pickups": items, "stations": stations, "unlocked": open_kinds, "points": research_points}
+	return {"drones": drones, "pickups": items, "studs": studs, "stations": stations, "unlocked": open_kinds, "points": research_points}
 
 
 func load_data(d: Dictionary) -> void:
@@ -167,6 +170,16 @@ func load_data(d: Dictionary) -> void:
 			if h.length() > 1.0:
 				dr.home = h
 			dr.global_position = pos
+	var studs: Variant = d.get("studs", null)
+	if studs is Array:
+		for n in get_tree().get_nodes_in_group("studs"):       # the saved list replaces the fresh scatter
+			n.remove_from_group("studs")
+			n.queue_free()
+		for e in studs:
+			if e is Array and (e as Array).size() >= 4:
+				var sp := Vector3(float(e[0]), float(e[1]), float(e[2]))
+				if sp.length() > 1.0:
+					Stud.spawn(parent, sp, int(e[3]), false)
 	var items: Variant = d.get("pickups", [])
 	if items is Array:
 		for e in items:

@@ -145,6 +145,7 @@ func _operate(user: Astronaut) -> String:
 	for id in reward:
 		give(user, id, int(reward[id]))
 	fixed = true
+	Stud.burst(get_parent(), global_position, 14)
 	Gamepad.rumble(0.4, 0.6, 0.3)
 	Sfx.play("chime", self, global_position, 0.0, 1.0, 0.0)
 	_refresh()

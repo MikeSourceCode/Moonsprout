@@ -426,6 +426,7 @@ func _mushrooms(spots: Array, rng: RandomNumberGenerator) -> void:
 ## Lay out this planet's finds (stage_def.gd "finds") as small stacks around the ground, out of the way of
 ## the lander and the spawn. Only on a fresh start: a loaded game brings its own pickups.
 func scatter_finds(world: WorldState) -> void:
+	_scatter_studs()
 	for i in int(def.get("sprites", 0)):
 		var sp := GlitterSprite.new()
 		sp.name = "GlitterSprite%d" % i
@@ -453,6 +454,43 @@ func scatter_finds(world: WorldState) -> void:
 					break
 			avoid.append(d)
 			Pickup.spawn(main, str(id_item), n, d * 60.35)
+
+
+## Studs (coins): single ones and little trails on the ground, plus a few rings in the air for the jetpack.
+func _scatter_studs() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(id) + 4242
+	var keep_out: Array = [main.lander.global_position.normalized(), Vector3.UP]
+	for b in get_tree().get_nodes_in_group("beacons"):
+		keep_out.append((b as Node3D).global_position.normalized())
+	var spots := 0
+	var tries := 0
+	while spots < int(def.get("studs", 14)) and tries < 400:
+		tries += 1
+		var d := Vector3(rng.randf_range(-1, 1), rng.randf_range(-1, 1), rng.randf_range(-1, 1)).normalized()
+		var ok := true
+		for a in keep_out:
+			if d.dot(a) > cos(7.0 / R):
+				ok = false
+		if not ok:
+			continue
+		spots += 1
+		# a trail of 3 to 5 studs along the ground, in a random direction
+		var side := SphereWalker.any_tangent(d).rotated(d, rng.randf() * TAU)
+		var n := rng.randi_range(3, 5)
+		for i in n:
+			var a := (float(i) - float(n - 1) * 0.5) * 2.0 / R
+			var p := (d * cos(a) + side * sin(a)).normalized() * R
+			Stud.spawn(main, p, 1)
+	# rings in the air: studs worth 3, about 7 m up, to fly through with the jetpack
+	for i in int(def.get("stud_rings", 4)):
+		var d2 := Vector3(rng.randf_range(-1, 1), rng.randf_range(-1, 1), rng.randf_range(-1, 1)).normalized()
+		if d2.dot(main.lander.global_position.normalized()) > cos(10.0 / R):
+			continue
+		var centre := d2 * (R + 7.0)
+		var side2 := SphereWalker.any_tangent(d2).rotated(d2, rng.randf() * TAU)
+		Stud.ring(main, centre, side2, 3.0, 8, 3)
+		Stud.spawn(main, centre, 3, false)
 
 
 # ---------------------------------------------------------------- weather

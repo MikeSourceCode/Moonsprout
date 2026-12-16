@@ -180,6 +180,7 @@ func _die() -> void:
 		var side := tangent(heading, up).rotated(up, ang) * 0.9
 		Pickup.spawn(get_parent(), stack["id"], stack["count"], global_position + side + up * 0.1)
 		i += 1
+	Stud.burst(get_parent(), global_position, 6 if is_hostile() else 4)
 	died.emit(self)
 	queue_free()
 

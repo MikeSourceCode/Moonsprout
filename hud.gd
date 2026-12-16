@@ -14,6 +14,7 @@ var _cam_button: Button
 var _jump_bar: ProgressBar
 var _air_bar: ProgressBar
 var _minimap: Minimap
+var _stud_label: Label
 var _hearts: HeartBar
 var _bar_shown := 0.0
 var _skill_button: Button
@@ -85,6 +86,35 @@ func _ready() -> void:
 	_minimap.offset_bottom = 10.0 + Minimap.RADIUS * 2.0 + 8.0
 	_minimap.camera_rig = camera_rig
 	root.add_child(_minimap)
+
+	# Stud wallet, left of the radar: a gold coin and the count.
+	var stud_box := HBoxContainer.new()
+	stud_box.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	stud_box.offset_left = -(Minimap.RADIUS * 2.0 + 8.0 + 16.0) - 150.0
+	stud_box.offset_right = -(Minimap.RADIUS * 2.0 + 8.0 + 24.0)
+	stud_box.offset_top = 14.0
+	stud_box.offset_bottom = 48.0
+	stud_box.alignment = BoxContainer.ALIGNMENT_END
+	stud_box.add_theme_constant_override("separation", 8)
+	stud_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(stud_box)
+	_stud_label = Label.new()
+	_stud_label.add_theme_font_size_override("font_size", 26)
+	_stud_label.add_theme_color_override("font_color", Color(1.0, 0.85, 0.25))
+	_stud_label.add_theme_color_override("font_outline_color", Color(0.15, 0.1, 0.0))
+	_stud_label.add_theme_constant_override("outline_size", 6)
+	stud_box.add_child(_stud_label)
+	var coin := Panel.new()
+	coin.custom_minimum_size = Vector2(28.0, 28.0)
+	var coin_style := StyleBoxFlat.new()
+	coin_style.bg_color = Color(1.0, 0.78, 0.12)
+	coin_style.set_corner_radius_all(14)
+	coin_style.set_border_width_all(3)
+	coin_style.border_color = Color(0.7, 0.45, 0.05)
+	coin.add_theme_stylebox_override("panel", coin_style)
+	coin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	stud_box.add_child(coin)
+	Profile.ensure()
 
 	# Camera toggle, top left.
 	_cam_button = Button.new()
@@ -293,6 +323,8 @@ func _process(delta: float) -> void:
 	_jump_bar.value = _bar_shown
 	_hearts.health = player.health
 	_minimap.player = player
+	_stud_label.text = str(Profile.studs)
+	Profile.tick(delta)
 	_air_bar.value = player.jet_fuel
 	_air_bar.modulate = Color(1, 1, 1) if player.jet_fuel > 0.15 else Color(1.0, 0.65, 0.55)
 	_mission_clock -= delta
