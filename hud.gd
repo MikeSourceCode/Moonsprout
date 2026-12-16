@@ -13,6 +13,7 @@ var player: Astronaut                 # the current lead (set by set_lead)
 var _cam_button: Button
 var _jump_bar: ProgressBar
 var _air_bar: ProgressBar
+var _minimap: Minimap
 var _hearts: HeartBar
 var _bar_shown := 0.0
 var _skill_button: Button
@@ -74,6 +75,16 @@ func _ready() -> void:
 	bag_b.add_theme_font_size_override("font_size", 20)
 	bag_b.pressed.connect(_toggle_bag)
 	box.add_child(bag_b)
+
+	# Radar, top right: base, crew, drones, beacons and the goal.
+	_minimap = Minimap.new()
+	_minimap.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	_minimap.offset_left = -(Minimap.RADIUS * 2.0 + 8.0 + 16.0)
+	_minimap.offset_right = -16.0
+	_minimap.offset_top = 10.0
+	_minimap.offset_bottom = 10.0 + Minimap.RADIUS * 2.0 + 8.0
+	_minimap.camera_rig = camera_rig
+	root.add_child(_minimap)
 
 	# Camera toggle, top left.
 	_cam_button = Button.new()
@@ -281,6 +292,7 @@ func _process(delta: float) -> void:
 	_bar_shown = target if target > _bar_shown else lerpf(_bar_shown, target, 1.0 - exp(-8.0 * delta))
 	_jump_bar.value = _bar_shown
 	_hearts.health = player.health
+	_minimap.player = player
 	_air_bar.value = player.jet_fuel
 	_air_bar.modulate = Color(1, 1, 1) if player.jet_fuel > 0.15 else Color(1.0, 0.65, 0.55)
 	_mission_clock -= delta

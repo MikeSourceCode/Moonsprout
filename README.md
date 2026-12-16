@@ -287,3 +287,6 @@ To use your own face art instead, drop a picture named `art/faces/<role>_wrap.pn
 Rafael (scientist) uses your angry-face picture (printed 1.4x, `SuitPrints.WRAP_SCALE`): `art/faces/scientist_wrap.png`. The band's width follows the picture's shape (so it is not stretched), the edges are feathered, and his skin colour is set to match. Delete that file to go back to the drawn face.
 
 Lena (engineer) and Vicka (explorer) now use the face picture you generated (`art/faces/engineer_wrap.png`, `explorer_wrap.png`; Vicka's is the same face with blue-grey eyes). The drawn anime face in `SuitPrints.face` is only the fallback for a role with no `_wrap.png`.
+
+## Minimap
+A round radar in the top-right corner (`minimap.gd`, built by the HUD). The white arrow in the middle is the lead and "up" on the map is where the camera looks. Square = lander (base), coloured dots with a white ring = the other crew, orange = friendly drones, red = hostile ones (Mars rovers, guards), yellow circles = beacons still to fix (green when fixed), purple = the stage goal, big pulsing red = a boss. It measures distance over the round surface (50 m to the rim); anything further sits dimmed on the rim in its direction. `tests/t_minimap.gd` covers it.
