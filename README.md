@@ -326,3 +326,7 @@ chef, propeller beanie that spins, cowboy, royal crown) with the arrows, a littl
 press Buy (paid in studs) or Wear. Everything is in `cosmetics.gd` (`ITEMS`: slot, name, cost, colour); a new hat also
 needs a case in `AstronautModel._build_hat`. What you own and wear is saved in the profile (`user://profile.cfg`, not in
 save slots), and applied by `Astronaut.refresh_look()`.
+
+## Planned: co-op and more ideas
+Two-player split-screen co-op is planned in [docs/COOP_PLAN.md](docs/COOP_PLAN.md) (not built yet), together with the list of
+further ideas.
