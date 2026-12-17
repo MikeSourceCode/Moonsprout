@@ -12,14 +12,31 @@ const ORDER := ["moon", "mars", "fantasy", "ice"]
 ## The stage being played. Set before the main scene loads (the card, a load, the command line).
 static var current := ""
 
+## Tests only: build the old dark-side gate on the moon.
+static var force_gate := false
+
+
+static func has_gate() -> bool:
+	return force_gate or bool(current_def()["gate"])
+
+
+static func has_wall() -> bool:
+	return has_gate() or bool(current_def().get("wall", false))
+
+
+static func has_boss() -> bool:
+	return not has_gate() and bool(current_def().get("boss", false))
+
 const DEFS := {
 	"moon": {
 		"name": "Moon",
 		"tagline": "Grey dust, long shadows, Earth overhead.",
 		"gravity_scale": 1.0,
-		"mission_title": "open the dark-side gate",
+		"mission_title": "defeat the Moon Stomper",
 		"beacons": ["relay", "power", "survey", "sample", "decode"],
-		"gate": true,                        # the shadow wall and the dark-side gate (otherwise a Goal)
+		"gate": false,                       # the old dark-side gate (tests can force it with StageDef.force_gate)
+		"wall": true,                        # the invisible shadow wall that keeps the crew out of the dark
+		"boss": true,                        # the final beacon calls the Moon Stomper (otherwise a Goal)
 		"goal": {},
 		"grip": 1.0,                         # 1 = normal; small = slippery
 		"weather": {},

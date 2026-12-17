@@ -301,3 +301,13 @@ Stand still for 6 seconds (`Astronaut.IDLE_AFTER`) and each character does somet
 - **Lena (engineer):** holds the blowtorch like a microphone, free hand waving, swaying, with coloured music notes floating over her head (no sound).
 
 To give a role its own idle, override `idle_begin`, `idle_step(user, t, delta)` and `idle_end` in its role script: set `user.model.idle_arm_l`, `idle_arm_r` and `idle_lean` and the model blends them in. Effects live in `idle_fx.gd`. `tests/t_idle.gd` and `tests/shot_idle.gd`.
+
+
+## The Moon Stomper (final boss)
+The moon no longer ends at a dark-side gate. When the fifth beacon comes online, a **Moon Stomper** (a four-legged
+walking tank, `walker_boss.gd`) drops about 50 m from the lander. It walks after the crew, fires slow bolts
+(jump them, warned by a red eye) and stomps (jump when its leg comes down). Hit the glowing core under its belly:
+20 hit points, a health bar appears at the top. Beating it rains studs and unlocks take-off.
+`boss_fight.gd` owns the fight, saves it (`boss`) and runs the **boss music**: a 140 bpm beat loop
+(`audio/sfx/boss_beats.wav`) that fades in over the normal music as the crew get within about 75 m of the walker.
+The old gate still exists for tests: set `StageDef.force_gate = true` before loading the scene.

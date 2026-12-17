@@ -56,7 +56,7 @@ func _ready() -> void:
 	_build_earth()
 	_build_moon()
 	stage.apply_look(_env, _sun, _fill, _moon_mat)
-	if bool(StageDef.current_def()["gate"]):
+	if StageDef.has_wall():
 		_build_shadow_wall()                       # only the moon has a dark side to keep out of
 	_spawn_footprints()
 	_spawn_lander()
@@ -318,6 +318,7 @@ func _spawn_lander() -> void:
 
 
 var world: WorldState
+var boss_fight: BossFight
 var gate: DarkGate                     # the moon's objective ...
 var goal: Goal                         # ... or the other planets'
 var intro: Intro
@@ -352,7 +353,10 @@ func _spawn_world() -> void:
 	build_mode.main_node = self
 	add_child(build_mode)
 	var def := StageDef.current_def()
-	if bool(def["gate"]):
+	if StageDef.has_boss():
+		boss_fight = BossFight.new()
+		add_child(boss_fight)
+	elif StageDef.has_gate():
 		gate = DarkGate.new()
 		gate.name = "DarkGate"
 		gate.setup(_shadow_wall, -_sun.global_transform.basis.z, SHADOW_WALL_DISTANCE)

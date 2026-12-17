@@ -178,7 +178,7 @@ func build_scenery() -> void:
 	if gate != null:
 		keep_out.append([gate.gate_point().normalized() * R, 12.0])
 	var goal := get_tree().get_first_node_in_group("stage_goal")
-	if goal != null and gate == null:
+	if goal != null and gate == null and goal is Node3D and (goal as Node3D).global_position != Vector3.ZERO:
 		keep_out.append([(goal as Node3D).global_position.normalized() * R, 9.0])
 
 	var kind: String = sc["kind"]

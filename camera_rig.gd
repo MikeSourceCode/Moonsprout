@@ -39,10 +39,12 @@ var _up := Vector3.UP            # surface normal the heading was last made flat
 var _pitch := -0.3
 var _looking := false
 var _glide := 0.0
+var _shake := 0.0
 var stick_look := true           # right-stick free-look; the intro turns it off
 
 
 func _ready() -> void:
+	add_to_group("camera_rig")
 	yaw_pivot = Node3D.new()
 	add_child(yaw_pivot)
 	pitch_pivot = Node3D.new()
@@ -132,7 +134,16 @@ func _unhandled_input(event: InputEvent) -> void:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 
+## A short rumble (the boss stomping). Adds up to a cap and fades on its own.
+func shake(amount: float) -> void:
+	_shake = minf(maxf(_shake, amount), 0.6)
+
+
 func _process(delta: float) -> void:
+	if camera != null:
+		_shake = maxf(_shake - delta * 1.2, 0.0)
+		camera.h_offset = randf_range(-1.0, 1.0) * _shake
+		camera.v_offset = randf_range(-1.0, 1.0) * _shake
 	if target == null:
 		return
 

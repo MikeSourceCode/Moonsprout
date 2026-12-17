@@ -13,6 +13,8 @@ var player: Astronaut                 # the current lead (set by set_lead)
 var _cam_button: Button
 var _jump_bar: ProgressBar
 var _air_bar: ProgressBar
+var _boss_box: VBoxContainer
+var _boss_bar: ProgressBar
 var _minimap: Minimap
 var _stud_label: Label
 var _hearts: HeartBar
@@ -157,6 +159,36 @@ func _ready() -> void:
 	_air_bar.add_theme_stylebox_override("fill", fill)
 	_air_bar.add_theme_stylebox_override("background", back)
 	root.add_child(_air_bar)
+	# The boss health bar, top centre, only while a boss stands.
+	_boss_box = VBoxContainer.new()
+	_boss_box.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	_boss_box.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_boss_box.position.y = 92.0
+	_boss_box.custom_minimum_size = Vector2(420.0, 0.0)
+	_boss_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_boss_box.visible = false
+	var boss_l := Label.new()
+	boss_l.text = "MOON STOMPER"
+	boss_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	boss_l.add_theme_font_size_override("font_size", 22)
+	boss_l.add_theme_color_override("font_color", Color(1.0, 0.5, 0.4))
+	boss_l.add_theme_color_override("font_outline_color", Color(0.2, 0.0, 0.0))
+	boss_l.add_theme_constant_override("outline_size", 6)
+	_boss_box.add_child(boss_l)
+	_boss_bar = ProgressBar.new()
+	_boss_bar.max_value = WalkerBoss.MAX_HP
+	_boss_bar.show_percentage = false
+	_boss_bar.custom_minimum_size = Vector2(420.0, 18.0)
+	var bfill := StyleBoxFlat.new()
+	bfill.bg_color = Color(0.95, 0.3, 0.25)
+	bfill.set_corner_radius_all(6)
+	var bback := StyleBoxFlat.new()
+	bback.bg_color = Color(0.15, 0.05, 0.05, 0.8)
+	bback.set_corner_radius_all(6)
+	_boss_bar.add_theme_stylebox_override("fill", bfill)
+	_boss_bar.add_theme_stylebox_override("background", bback)
+	_boss_box.add_child(_boss_bar)
+	root.add_child(_boss_box)
 	var air_l := Label.new()
 	air_l.text = "AIR"
 	air_l.add_theme_font_size_override("font_size", 16)
@@ -325,6 +357,10 @@ func _process(delta: float) -> void:
 	_minimap.player = player
 	_stud_label.text = str(Profile.studs)
 	Profile.tick(delta)
+	var boss := get_tree().get_first_node_in_group("boss")
+	_boss_box.visible = boss != null and not boss.dead and boss.hp < WalkerBoss.MAX_HP + 1.0 and boss.altitude <= 0.0
+	if _boss_box.visible:
+		_boss_bar.value = boss.hp
 	_air_bar.value = player.jet_fuel
 	_air_bar.modulate = Color(1, 1, 1) if player.jet_fuel > 0.15 else Color(1.0, 0.65, 0.55)
 	_mission_clock -= delta

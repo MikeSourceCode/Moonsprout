@@ -25,7 +25,7 @@ func _run() -> void:
 	# --- finish the mission by fiat
 	for b in get_nodes_in_group("beacons"):
 		b.fixed = true
-	var gate = get_first_node_in_group("dark_gate")
+	var gate = get_first_node_in_group("stage_goal")
 	gate.finished = true
 	_check("objectives met", Takeoff.objectives_met(self))
 	_check("mission text mentions the take-off", main.hud.mission_text().contains("take off"))

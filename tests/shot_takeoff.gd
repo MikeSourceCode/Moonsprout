@@ -16,7 +16,7 @@ func _run() -> void:
 	await _f(20)
 	for b in get_nodes_in_group("beacons"):
 		b.fixed = true
-	get_first_node_in_group("dark_gate").finished = true
+	get_first_node_in_group("stage_goal").finished = true
 	var base: Vector3 = main.lander.global_position
 	var i := 0
 	for a in main.crew:

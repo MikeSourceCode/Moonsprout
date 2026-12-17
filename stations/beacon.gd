@@ -161,6 +161,8 @@ func _operate(user: Astronaut) -> String:
 		var goal := get_tree().get_first_node_in_group("stage_goal")
 		if get_tree().get_first_node_in_group("dark_gate") != null:
 			msg += "\nAll beacons online! Light the floodlights near the dark-side line."
+		elif goal is BossFight:
+			msg += "\nAll beacons online! Something big is landing..."
 		elif goal != null:
 			msg += "\nAll beacons online! Head for the %s." % goal.goal_name
 	return msg

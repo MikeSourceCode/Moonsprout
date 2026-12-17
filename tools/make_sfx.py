@@ -285,12 +285,42 @@ def shutter():
     return norm(a + b, 0.6)
 
 
+def boss_beats():
+    """A driving four-on-the-floor loop (140 bpm, 4 bars) that fades in over the music near the boss."""
+    bpm = 140.0
+    beat = 60.0 / bpm
+    beats = 16
+    n = int(SR * beat * beats)
+    out = np.zeros(n + SR)
+
+    def put(x, at):
+        i = int(at * SR)
+        out[i:i + len(x)] += x[:len(out) - i]
+
+    kick = sweep(130, 42, 0.32) * env_decay(int(SR * 0.32), 0.09)
+    hat = hp(noise(0.08), 6000) * env_decay(int(SR * 0.08), 0.015) * 0.35
+    snare = (bp(noise(0.2), 1500, 5000) * env_decay(int(SR * 0.2), 0.05) + 0.5 * np.sin(2 * np.pi * 190 * t(0.2)) * env_decay(int(SR * 0.2), 0.04)) * 0.7
+    notes = [55.0, 55.0, 65.4, 49.0]           # A1 A1 C2 G1 per bar, a 1-bar bass riff each 8th
+    for b in range(beats):
+        put(kick, b * beat)
+        put(hat, b * beat + beat * 0.5)
+        if b % 4 in (1, 3):
+            put(snare, b * beat)
+        f = notes[(b // 4) % 4]
+        for e in range(2):
+            d = beat * 0.5
+            bass = (np.sin(2 * np.pi * f * t(d)) + 0.4 * np.sin(2 * np.pi * f * 2 * t(d))) * env_decay(int(SR * d), 0.18) * 0.55
+            put(attack(bass, 0.004), b * beat + e * d)
+    out[:SR] += out[n:n + SR]                   # the last ring-out wraps round to the start
+    return norm(np.tanh(1.6 * out[:n]), 0.7)
+
+
 SOUNDS = {
     "torch_loop": torch_loop, "thruster_loop": thruster_loop, "axe_swing": axe_swing, "axe_hit": axe_hit,
     "claw_launch": claw_launch, "claw_grab": claw_grab, "claw_retract": claw_retract, "hatch": hatch,
     "land_thud": land_thud, "ground_pound": ground_pound, "land_soft": land_soft, "jump": jump,
     "hurt": hurt, "pickup": pickup, "chime": chime, "gate_open": gate_open, "build_place": build_place,
-    "jet_loop": jet_loop, "stud": stud, "stomp": stomp, "roar": roar, "shutter": shutter,
+    "jet_loop": jet_loop, "stud": stud, "stomp": stomp, "roar": roar, "shutter": shutter, "boss_beats": boss_beats,
 }
 
 

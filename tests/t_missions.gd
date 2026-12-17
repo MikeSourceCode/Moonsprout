@@ -32,6 +32,7 @@ func _stand(a: Astronaut, p: Vector3, face: Vector3) -> void:
 	await _f(25)
 
 func _run() -> void:
+	StageDef.force_gate = true          # this test is about the old dark-side gate
 	main = load("res://main.tscn").instantiate()
 	root.add_child(main)
 	current_scene = main
