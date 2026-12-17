@@ -55,6 +55,7 @@ func _ready() -> void:
 
 	_pages["main"] = _build_main_page()
 	_pages["slots"] = _build_slots_page()
+	_pages["wardrobe"] = _build_wardrobe_page()
 	_pages["settings"] = _build_settings_page()
 	_pages["display"] = _build_display_page()
 	_pages["controller"] = _build_controller_page()
@@ -111,6 +112,8 @@ func _show_page(page_name: String) -> void:
 		(_pages[k] as Control).visible = (k == page_name)
 	if page_name == "slots":
 		_refresh_slots()
+	elif page_name == "wardrobe":
+		_wd_open()
 	elif page_name == "settings" or page_name == "controller" or page_name == "display":
 		_refresh_settings()
 	# keyboard users: focus the first button of the page
@@ -156,6 +159,7 @@ func _build_main_page() -> Control:
 	box.add_child(_button("Resume", close))
 	box.add_child(_button("Save game", _open_slots.bind("save")))
 	box.add_child(_button("Load game", _open_slots.bind("load")))
+	box.add_child(_button("Wardrobe", _show_page.bind("wardrobe")))
 	box.add_child(_button("Settings", _show_page.bind("settings")))
 	box.add_child(_button("Controls", _show_page.bind("controls")))
 	box.add_child(_button("Quit", func() -> void: get_tree().quit()))
@@ -429,3 +433,185 @@ func _on_slot_pressed(slot: int) -> void:
 		if not main.load_from_slot(slot):
 			visible = true
 			get_tree().paused = true
+
+
+# ---------------------------------------------------------------- wardrobe
+## Pick a crew member, flip through suit colours, gloves and hats (arrows) and wear or buy what you like with studs.
+## A little live model turns round to show it. Nothing is worn until you press Wear / Buy.
+const WD_ROLES := ["explorer", "engineer", "scientist"]
+var _wd_role := "explorer"
+var _wd_sel := {"suit": 0, "gloves": 0, "hat": 0}
+var _wd_rows: Dictionary = {}            # slot -> {name: Label, act: Button}
+var _wd_studs: Label
+var _wd_model: AstronautModel
+var _wd_pivot: Node3D
+var _wd_role_buttons: Dictionary = {}
+
+
+static func make_role(key: String) -> Role:
+	match key:
+		"engineer":
+			return EngineerRole.new()
+		"scientist":
+			return ScientistRole.new()
+	return ExplorerRole.new()
+
+
+func _build_wardrobe_page() -> Control:
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 8)
+	box.add_child(_title("Wardrobe"))
+	_wd_studs = Label.new()
+	_wd_studs.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_wd_studs.add_theme_font_size_override("font_size", 22)
+	_wd_studs.add_theme_color_override("font_color", Color(1.0, 0.85, 0.25))
+	box.add_child(_wd_studs)
+	var who := HBoxContainer.new()
+	who.alignment = BoxContainer.ALIGNMENT_CENTER
+	for key in WD_ROLES:
+		var b := _button(key.capitalize(), _wd_pick_role.bind(key))
+		b.toggle_mode = true
+		b.custom_minimum_size = Vector2(130.0, 40.0)
+		who.add_child(b)
+		_wd_role_buttons[key] = b
+	box.add_child(who)
+	var mid := HBoxContainer.new()
+	mid.add_theme_constant_override("separation", 14)
+	box.add_child(mid)
+	# the live model
+	var svc := SubViewportContainer.new()
+	svc.stretch = true
+	svc.custom_minimum_size = Vector2(190.0, 280.0)
+	var vp := SubViewport.new()
+	vp.size = Vector2i(190, 280)
+	vp.own_world_3d = true
+	vp.transparent_bg = true
+	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	svc.add_child(vp)
+	var env := Environment.new()
+	env.background_mode = Environment.BG_CLEAR_COLOR
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color(0.55, 0.57, 0.65)
+	var we := WorldEnvironment.new()
+	we.environment = env
+	vp.add_child(we)
+	var sun := DirectionalLight3D.new()
+	sun.rotation_degrees = Vector3(-30.0, 35.0, 0.0)
+	vp.add_child(sun)
+	var cam := Camera3D.new()
+	cam.fov = 34.0
+	vp.add_child(cam)
+	cam.look_at_from_position(Vector3(0.0, 1.15, 4.4), Vector3(0.0, 0.95, 0.0), Vector3.UP)
+	_wd_pivot = Node3D.new()
+	vp.add_child(_wd_pivot)
+	mid.add_child(svc)
+	# the three rows
+	var rows := VBoxContainer.new()
+	rows.add_theme_constant_override("separation", 6)
+	rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	mid.add_child(rows)
+	for slot in Cosmetics.SLOTS:
+		var t := Label.new()
+		t.text = Cosmetics.SLOT_TITLES[slot]
+		t.add_theme_font_size_override("font_size", 18)
+		rows.add_child(t)
+		var line := HBoxContainer.new()
+		var prev := _button("<", _wd_step.bind(slot, -1))
+		prev.custom_minimum_size = Vector2(48.0, 44.0)
+		line.add_child(prev)
+		var nm := Label.new()
+		nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		nm.add_theme_font_size_override("font_size", 20)
+		line.add_child(nm)
+		var nxt := _button(">", _wd_step.bind(slot, 1))
+		nxt.custom_minimum_size = Vector2(48.0, 44.0)
+		line.add_child(nxt)
+		rows.add_child(line)
+		var act := _button("Wear", _wd_act.bind(slot))
+		act.custom_minimum_size = Vector2(0.0, 40.0)
+		rows.add_child(act)
+		_wd_rows[slot] = {"name": nm, "act": act}
+	box.add_child(_button("Back", _show_page.bind("main")))
+	return box
+
+
+func _wd_open() -> void:
+	Profile.ensure()
+	var lead: Variant = main.get("player") if main != null else null
+	if lead != null:
+		_wd_role = String(lead.role.id)
+	_wd_load_role()
+
+
+func _wd_pick_role(key: String) -> void:
+	_wd_role = key
+	_wd_load_role()
+
+
+## Rebuild the preview for `_wd_role` and select what that character wears now.
+func _wd_load_role() -> void:
+	for k in _wd_role_buttons:
+		(_wd_role_buttons[k] as Button).set_pressed_no_signal(k == _wd_role)
+	for slot in Cosmetics.SLOTS:
+		_wd_sel[slot] = maxi(Cosmetics.options(slot).find(Profile.worn(_wd_role, slot)), 0)
+	if _wd_model != null:
+		_wd_model.queue_free()
+	var r := make_role(_wd_role)
+	_wd_model = AstronautModel.new()
+	_wd_pivot.add_child(_wd_model)
+	_wd_pivot.rotation.y = PI
+	_wd_model.build(r.accent, r.hair, Astronaut.look_for(r))
+	r.build_tool(_wd_model)
+	_wd_refresh()
+
+
+func _wd_id(slot: String) -> String:
+	var opts := Cosmetics.options(slot)
+	return opts[int(_wd_sel[slot]) % opts.size()]
+
+
+func _wd_step(slot: String, dir: int) -> void:
+	var n := Cosmetics.options(slot).size()
+	_wd_sel[slot] = posmod(int(_wd_sel[slot]) + dir, n)
+	_wd_refresh()
+
+
+func _wd_refresh() -> void:
+	_wd_studs.text = "Studs: %d" % Profile.studs
+	if _wd_model != null:
+		_wd_model.apply_cosmetics(_wd_id("suit"), _wd_id("gloves"), _wd_id("hat"))
+	for slot in Cosmetics.SLOTS:
+		var id := _wd_id(slot)
+		var row: Dictionary = _wd_rows[slot]
+		(row["name"] as Label).text = Cosmetics.item_name(id)
+		var act: Button = row["act"]
+		if id == Profile.worn(_wd_role, slot):
+			act.text = "Wearing it"
+			act.disabled = true
+		elif id == "" or Profile.owns(id):
+			act.text = "Wear"
+			act.disabled = false
+		else:
+			var c := Cosmetics.cost(id)
+			act.text = "Buy for %d studs" % c if Profile.studs >= c else "Needs %d studs" % c
+			act.disabled = Profile.studs < c
+
+
+func _wd_act(slot: String) -> void:
+	var id := _wd_id(slot)
+	if id != "" and not Profile.owns(id):
+		if not Cosmetics.buy(id):
+			return
+		Sfx.play_ui("chime", self)
+	if Cosmetics.equip(_wd_role, slot, id):
+		Profile.flush()
+		if main != null:
+			for a in main.get("crew"):
+				a.refresh_look()
+	_wd_refresh()
+
+
+func _process(delta: float) -> void:
+	if _wd_pivot != null and visible and _page == "wardrobe":
+		_wd_pivot.rotation.y += delta * 0.8

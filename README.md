@@ -319,3 +319,10 @@ Press **P** (controller: hold **Back**, press **X**). The crew squeeze together 
 of the first three. **Space/Enter/A** runs a 3-2-1 and saves the picture to `user://photos/`;
 **Tab/RB** deals new poses; **Esc/B/P** goes back. Code: `selfie_mode.gd` (the `POSES` table is just arm, leg and
 torso angles, so adding a pose is one entry) and the `selfie_*` blend in `astronaut_model.gd`.
+
+## Wardrobe (cosmetics)
+Pause menu -> **Wardrobe**. Pick a crew member, flip through **suit colours**, **gloves** and **funny hats** (party,
+chef, propeller beanie that spins, cowboy, royal crown) with the arrows, a little model turns round to show it, and
+press Buy (paid in studs) or Wear. Everything is in `cosmetics.gd` (`ITEMS`: slot, name, cost, colour); a new hat also
+needs a case in `AstronautModel._build_hat`. What you own and wear is saved in the profile (`user://profile.cfg`, not in
+save slots), and applied by `Astronaut.refresh_look()`.

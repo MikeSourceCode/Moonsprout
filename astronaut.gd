@@ -153,19 +153,10 @@ func _ready() -> void:
 	_probe.height = STAND_HEIGHT
 
 	# Character art is switched off for now (set USE_CHARACTER_ART to bring the portraits back).
-	var look := {"skin": role.skin, "hair_style": role.hair_style, "eye": role.eye_color,
-			"brow_slope": role.brow_slope, "mouth_down": role.mouth_down}
-	# Your own face picture, wrapped round the head: art/faces/<role>_wrap.png (384 x 160 or the same shape).
-	var wrap_path := role.face_path.replace(".png", "_wrap.png")
-	if role.face_path != "" and ResourceLoader.exists(wrap_path):
-		look["face_wrap"] = load(wrap_path)
-	if USE_CHARACTER_ART:
-		if role.face_path != "" and ResourceLoader.exists(role.face_path):
-			look["face"] = load(role.face_path)
-		if role.chest_path != "" and ResourceLoader.exists(role.chest_path):
-			look["chest"] = load(role.chest_path)
+	var look := Astronaut.look_for(role)
 	_setup_model(role.accent, role.hair, look)
 	role.build_tool(model)
+	refresh_look()
 	model.tool_hit.connect(func() -> void: role.on_tool_hit(self))
 
 	_dust = _make_dust()
@@ -740,6 +731,30 @@ func _process(delta: float) -> void:
 			model.visible = script_visible
 		else:
 			model.visible = _invuln <= 0.0 or int(_invuln * 14.0) % 2 == 0      # blink while safe-after-hit
+
+
+## The "look" dictionary AstronautModel.build wants for a role (also used by the wardrobe preview).
+static func look_for(r: Role) -> Dictionary:
+	var look := {"skin": r.skin, "hair_style": r.hair_style, "eye": r.eye_color,
+			"brow_slope": r.brow_slope, "mouth_down": r.mouth_down}
+	# Your own face picture, wrapped round the head: art/faces/<role>_wrap.png (384 x 160 or the same shape).
+	var wrap_path := r.face_path.replace(".png", "_wrap.png")
+	if r.face_path != "" and ResourceLoader.exists(wrap_path):
+		look["face_wrap"] = load(wrap_path)
+	if USE_CHARACTER_ART:
+		if r.face_path != "" and ResourceLoader.exists(r.face_path):
+			look["face"] = load(r.face_path)
+		if r.chest_path != "" and ResourceLoader.exists(r.chest_path):
+			look["chest"] = load(r.chest_path)
+	return look
+
+
+## Put on what the wardrobe says this character wears (Profile / Cosmetics).
+func refresh_look() -> void:
+	if model == null or role == null:
+		return
+	var key := String(role.id)
+	model.apply_cosmetics(Profile.worn(key, "suit"), Profile.worn(key, "gloves"), Profile.worn(key, "hat"))
 
 
 ## Standing still for IDLE_AFTER seconds starts the role's silly idle action (Role.idle_step); moving, pressing
