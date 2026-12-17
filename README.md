@@ -311,3 +311,11 @@ walking tank, `walker_boss.gd`) drops about 50 m from the lander. It walks after
 `boss_fight.gd` owns the fight, saves it (`boss`) and runs the **boss music**: a 140 bpm beat loop
 (`audio/sfx/boss_beats.wav`) that fades in over the normal music as the crew get within about 75 m of the walker.
 The old gate still exists for tests: set `StageDef.force_gate = true` before loading the scene.
+
+## Selfie photo mode
+Press **P** (controller: hold **Back**, press **X**). The crew squeeze together in front of a slightly tilted
+"phone" camera and strike poses, all different: **hand heart**, **blow a kiss** (a heart flies at the camera),
+**double peace sign with one leg kicked up**, **star**, **victory cheer** and **superhero**. The lead always gets one
+of the first three. **Space/Enter/A** runs a 3-2-1 and saves the picture to `user://photos/`;
+**Tab/RB** deals new poses; **Esc/B/P** goes back. Code: `selfie_mode.gd` (the `POSES` table is just arm, leg and
+torso angles, so adding a pose is one entry) and the `selfie_*` blend in `astronaut_model.gd`.

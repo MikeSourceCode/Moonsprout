@@ -43,6 +43,16 @@ var idle_w := 0.0                        # 0 = normal pose .. 1 = the idle pose
 var idle_arm_l := Vector2.ZERO           # shoulder pitch (x) and spread (z) of the left arm
 var idle_arm_r := Vector2.ZERO
 var idle_lean := Vector3.ZERO            # torso: x back-lean (+) / forward (-), y turn, z tilt
+# Selfie poses (selfie_mode.gd): blended in by _selfie_k on top of everything else.
+var selfie_on := false
+var selfie_arm_l := Vector2.ZERO         # shoulder pitch (x) and spread (z, negative = out for the left arm)
+var selfie_arm_r := Vector2.ZERO
+var selfie_leg_l := Vector3.ZERO         # hip pitch, knee bend (negative = shin back), hip spread
+var selfie_leg_r := Vector3.ZERO
+var selfie_lean := Vector3.ZERO
+var selfie_hop := 0.0                    # lifts the whole body (a little jump)
+var _selfie_k := 0.0
+var _peace: Array[Node3D] = []
 var _tuck_w := 0.0
 var _dive_w := 0.0
 var _pound_w := 0.0
@@ -210,6 +220,47 @@ func set_pose(speed_ratio: float, airborne: bool, duck_amount: float, delta: flo
 	elif upper.rotation.y != 0.0 or upper.rotation.z != 0.0:
 		upper.rotation.y = 0.0
 		upper.rotation.z = 0.0
+	_apply_selfie(delta)
+
+
+func _apply_selfie(delta: float) -> void:
+	var was := _selfie_k
+	_selfie_k = move_toward(_selfie_k, 1.0 if selfie_on else 0.0, delta * 5.0)
+	if _selfie_k <= 0.0:
+		if was > 0.0:
+			leg_l.rotation.z = 0.0
+			leg_r.rotation.z = 0.0
+			upper.rotation = Vector3.ZERO
+		return
+	var w := smoothstep(0.0, 1.0, _selfie_k)
+	arm_l.rotation.x = lerpf(arm_l.rotation.x, selfie_arm_l.x, w)
+	arm_l.rotation.z = lerpf(arm_l.rotation.z, selfie_arm_l.y, w)
+	arm_r.rotation.x = lerpf(arm_r.rotation.x, selfie_arm_r.x, w)
+	arm_r.rotation.z = lerpf(arm_r.rotation.z, selfie_arm_r.y, w)
+	leg_l.rotation.x = lerpf(leg_l.rotation.x, selfie_leg_l.x, w)
+	knee_l.rotation.x = lerpf(knee_l.rotation.x, selfie_leg_l.y, w)
+	leg_l.rotation.z = lerpf(leg_l.rotation.z, selfie_leg_l.z, w)
+	leg_r.rotation.x = lerpf(leg_r.rotation.x, selfie_leg_r.x, w)
+	knee_r.rotation.x = lerpf(knee_r.rotation.x, selfie_leg_r.y, w)
+	leg_r.rotation.z = lerpf(leg_r.rotation.z, selfie_leg_r.z, w)
+	upper.rotation = upper.rotation.lerp(selfie_lean, w)
+	body.position.y = lerpf(body.position.y, selfie_hop, w)
+
+
+## Two little fingers in a V on each hand (the peace sign). They hang along the arm, so they point up when the arm is raised.
+func set_peace(on: bool) -> void:
+	if _peace.is_empty():
+		var skin := _plastic(Color(0.95, 0.95, 0.97))
+		for arm in [arm_l, arm_r]:
+			var v := Node3D.new()
+			v.position = Vector3(0.0, -0.60, -0.04)
+			arm.add_child(v)
+			for sgn in [-1.0, 1.0]:
+				var f := _box(v, Vector3(0.035, 0.17, 0.04), Vector3(sgn * 0.035, -0.09, 0.0), skin)
+				f.rotation.z = -sgn * 0.22
+			_peace.append(v)
+	for v in _peace:
+		v.visible = on
 
 
 ## Jump-trick poses, blended in and out smoothly on top of the normal pose.

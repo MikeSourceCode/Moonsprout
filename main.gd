@@ -121,6 +121,7 @@ func _register_inputs() -> void:
 	_add_key_action("build_place", [KEY_ENTER, KEY_KP_ENTER])
 	_add_key_action("takeoff", [KEY_T])              # at the lander, once the mission is done
 	_add_key_action("eat", [KEY_H])                  # eat a hot meal
+	_add_key_action("photo_mode", [KEY_P])           # selfie time
 	_add_key_action("quick_save", [KEY_F5])
 	_add_key_action("quick_load", [KEY_F9])
 	var back := InputEventKey.new()
@@ -152,6 +153,26 @@ func _input(event: InputEvent) -> void:
 		elif event.button_index == JOY_BUTTON_B:
 			get_viewport().set_input_as_handled()
 			load_from_slot(SaveGame.QUICK_SLOT)
+		elif event.button_index == JOY_BUTTON_X:
+			get_viewport().set_input_as_handled()
+			start_selfie()
+
+
+var selfie: SelfieMode
+
+## Photo mode: the crew pose for a selfie (P, or Back+X on a controller).
+func start_selfie() -> void:
+	if selfie == null:
+		selfie = SelfieMode.new()
+		selfie.main_node = self
+		add_child(selfie)
+	var intro_on: bool = intro != null and is_instance_valid(intro) and not intro.done
+	if player != null and player.health > 0 and not intro_on and not takeoff_running() and not get_tree().paused:
+		selfie.begin(player)
+
+
+func takeoff_running() -> bool:
+	return takeoff != null and is_instance_valid(takeoff) and takeoff.is_inside_tree() and takeoff.get("active") == true
 
 
 # ---------------------------------------------------------------- environment
@@ -400,6 +421,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("eat"):
 		if not player.eat():
 			hud.show_toast("No hot meal in %s's bag" % player.role.title)
+	elif event.is_action_pressed("photo_mode"):
+		start_selfie()
 	elif event.is_action_pressed("quick_save"):
 		save_to_slot(SaveGame.QUICK_SLOT)
 	elif event.is_action_pressed("quick_load"):

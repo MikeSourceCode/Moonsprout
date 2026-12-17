@@ -54,6 +54,7 @@ const CONTROLS := [
 	["Take off (mission done, at the lander)", "T", "Back (View)"],
 	["Pause menu", "Esc", "Start"],
 	["Quick save / load", "F5 / F9", "Back+A / Back+B"],
+	["Selfie photo mode (3-2-1, saved to photos)", "P", "Back+X"],
 ]
 
 ## True after the last input came from a controller (drives the on-screen hints).
