@@ -38,6 +38,11 @@ var _holding_goal := false
 
 var trick: StringName = &""    # "", "tuck", "dive", "pound": set by the walker every frame
 var _hold_angle := 0.55
+# Idle actions (see Role.idle_step): a role fills these in and the model blends the pose in by idle_w.
+var idle_w := 0.0                        # 0 = normal pose .. 1 = the idle pose
+var idle_arm_l := Vector2.ZERO           # shoulder pitch (x) and spread (z) of the left arm
+var idle_arm_r := Vector2.ZERO
+var idle_lean := Vector3.ZERO            # torso: x back-lean (+) / forward (-), y turn, z tilt
 var _tuck_w := 0.0
 var _dive_w := 0.0
 var _pound_w := 0.0
@@ -196,6 +201,15 @@ func set_pose(speed_ratio: float, airborne: bool, duck_amount: float, delta: flo
 	arm_r.rotation.z = 0.5 * _air
 	_apply_tricks(delta)
 	_apply_tool_arm(delta)
+	if idle_w > 0.001:
+		arm_l.rotation.x = lerpf(arm_l.rotation.x, idle_arm_l.x, idle_w)
+		arm_l.rotation.z = lerpf(arm_l.rotation.z, idle_arm_l.y, idle_w)
+		arm_r.rotation.x = lerpf(arm_r.rotation.x, idle_arm_r.x, idle_w)
+		arm_r.rotation.z = lerpf(arm_r.rotation.z, idle_arm_r.y, idle_w)
+		upper.rotation = Vector3(lerpf(upper.rotation.x, idle_lean.x, idle_w), lerpf(upper.rotation.y, idle_lean.y, idle_w), lerpf(upper.rotation.z, idle_lean.z, idle_w))
+	elif upper.rotation.y != 0.0 or upper.rotation.z != 0.0:
+		upper.rotation.y = 0.0
+		upper.rotation.z = 0.0
 
 
 ## Jump-trick poses, blended in and out smoothly on top of the normal pose.

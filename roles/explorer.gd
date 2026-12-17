@@ -60,3 +60,62 @@ func on_tool_hit(user: Astronaut) -> void:
 	Combat.strike(user, 1.0)
 	Sfx.play("axe_hit", user, user.model.tool_tip.global_position, 0.0)
 	spark_burst(user.get_parent(), user.model.tool_tip.global_position, user.get_up(), Color(0.9, 0.95, 1.0))
+
+
+# ---------------------------------------------------------------- idle: throwing axes at the ground
+var axes_thrown := 0                    # in the current idle (tests read it)
+var _thrown_this_cycle := false
+
+
+func idle_begin(_user: Astronaut) -> void:
+	axes_thrown = 0
+	_thrown_this_cycle = false
+
+
+## Wind up, throw a copy of the axe so it sticks in the ground ahead and fades away, pull the axe out again.
+func idle_step(user: Astronaut, t: float, _delta: float) -> void:
+	var m := user.model
+	var cycle := 1.9
+	var p := fmod(t, cycle) / cycle
+	if p < 0.05:
+		_thrown_this_cycle = false
+	if p < 0.4:
+		var k := smoothstep(0.0, 0.4, p)
+		m.idle_arm_r = Vector2(lerpf(0.3, 2.7, k), 0.0)
+		m.idle_lean = Vector3(lerpf(0.0, 0.25, k), 0.0, 0.0)
+	elif p < 0.52:
+		var k2 := smoothstep(0.4, 0.52, p)
+		m.idle_arm_r = Vector2(lerpf(2.7, -0.2, k2), 0.0)
+		m.idle_lean = Vector3(lerpf(0.25, -0.3, k2), 0.0, 0.0)
+	else:
+		var k3 := smoothstep(0.52, 0.8, p)
+		m.idle_arm_r = Vector2(lerpf(-0.2, 0.3, k3), 0.0)
+		m.idle_lean = Vector3(lerpf(-0.3, 0.0, k3), 0.0, 0.0)
+	m.idle_arm_l = Vector2(0.35 + 0.15 * sin(t * 2.0), -0.2)
+	if m.tool != null:
+		m.tool.visible = not (p >= 0.46 and p < 0.85)                   # the axe is out of the hand until the next one
+	if p >= 0.46 and not _thrown_this_cycle and m.tool != null:
+		_thrown_this_cycle = true
+		axes_thrown += 1
+		_throw(user)
+
+
+func _throw(user: Astronaut) -> void:
+	var m := user.model
+	var up := user.get_up()
+	var facing := SphereWalker.tangent(user.heading, up)
+	if facing == Vector3.ZERO:
+		facing = SphereWalker.any_tangent(up)
+	var side := facing.cross(up)
+	var copy := m.tool.duplicate() as Node3D
+	copy.visible = true
+	var from: Vector3 = m.tool.global_position
+	var spot := user.global_position + facing * randf_range(2.6, 3.6) + side * randf_range(-0.7, 0.7)
+	var ground := user.moon_center + (spot - user.moon_center).normalized() * 60.0
+	IdleFx.thrown_axe(user.get_parent(), copy, from, ground, (ground - user.moon_center).normalized(), facing)
+	Sfx.play("axe_swing", user, from, -6.0, 1.2)
+
+
+func idle_end(user: Astronaut) -> void:
+	if user.model.tool != null:
+		user.model.tool.visible = true

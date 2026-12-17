@@ -105,3 +105,39 @@ func skill_released(user: Astronaut) -> void:
 	_glow.visible = false
 	if _snd != null and is_instance_valid(_snd):
 		_snd.stop()
+
+
+# ---------------------------------------------------------------- idle: singing into the blowtorch
+var notes_sung := 0                     # in the current idle (tests read it)
+var _note_t := 0.0
+var _tool_rot := Vector3.ZERO
+const NOTE_COLOURS := [Color(1.0, 0.4, 0.5), Color(1.0, 0.8, 0.2), Color(0.4, 0.85, 1.0), Color(0.6, 1.0, 0.5), Color(0.85, 0.55, 1.0)]
+
+
+func idle_begin(user: Astronaut) -> void:
+	notes_sung = 0
+	_note_t = 0.2
+	if user.model.tool != null:
+		_tool_rot = user.model.tool.rotation_degrees
+
+
+## The blowtorch becomes a microphone: free hand in the air, swaying, and music notes float up (no sound).
+func idle_step(user: Astronaut, t: float, delta: float) -> void:
+	var m := user.model
+	m.idle_arm_r = Vector2(1.95 + 0.06 * sin(t * 5.0), -0.15)
+	m.idle_arm_l = Vector2(2.9 + 0.25 * sin(t * 3.0), -0.7)
+	m.idle_lean = Vector3(0.12 + 0.05 * sin(t * 2.0), 0.18 * sin(t * 1.3), 0.12 * sin(t * 2.6))
+	if m.tool != null:
+		m.tool.rotation_degrees = m.tool.rotation_degrees.lerp(Vector3(-165.0, 0.0, 0.0), 1.0 - exp(-8.0 * delta))
+	_note_t -= delta
+	if _note_t <= 0.0:
+		_note_t = randf_range(0.45, 0.8)
+		notes_sung += 1
+		var up := user.get_up()
+		var side := SphereWalker.tangent(user.heading, up).cross(up)
+		IdleFx.note(user.get_parent(), user.global_position + up * 1.95 + side * randf_range(-0.25, 0.25), up, NOTE_COLOURS[randi() % NOTE_COLOURS.size()])
+
+
+func idle_end(user: Astronaut) -> void:
+	if user.model.tool != null:
+		user.model.tool.rotation_degrees = _tool_rot

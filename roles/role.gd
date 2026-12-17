@@ -55,6 +55,21 @@ func on_tool_hit(_user: Astronaut) -> void:
 	pass
 
 
+## Idle action: after IDLE_AFTER seconds of standing still, the character does something silly until the
+## player moves again. idle_step(user, t, delta) runs every frame with t = seconds since it began and sets
+## user.model.idle_arm_l / idle_arm_r / idle_lean (the model blends them in); idle_begin and idle_end bracket it.
+func idle_begin(_user: Astronaut) -> void:
+	pass
+
+
+func idle_step(_user: Astronaut, _t: float, _delta: float) -> void:
+	pass
+
+
+func idle_end(_user: Astronaut) -> void:
+	pass
+
+
 # ---------------------------------------------------------------- helpers for building tools
 static func mat(color: Color, rough := 0.6, metal := 0.0) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()

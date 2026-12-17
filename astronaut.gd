@@ -40,6 +40,7 @@ const JET_ACCEL := 15.0              # thrust (gravity still pulls, so the net c
 const JET_MAX_UP := 4.6              # it will not make you climb faster than this
 const JET_DELAY := 0.15              # hold jump this long before the thrust starts (a tap is just a hop)
 const JET_REFILL := 0.5              # tank fraction refilled per second while standing on the ground
+const IDLE_AFTER := 6.0               # seconds standing still before the idle action starts
 const POUND_RADIUS := 4.0            # shockwave reach (hit by drones, phase 4)
 ## Portrait faces and suit-front textures from art/ (off: the plain minifigure look).
 const USE_CHARACTER_ART := false
@@ -87,6 +88,10 @@ var leader: Astronaut                 # who this one follows (null while leading
 
 var duck_amount := 0.0
 var jump_hold_ratio := 0.0
+var idling := false                  # doing the role's idle action
+var _idle_time := 0.0                # seconds spent standing still
+var _idle_air := 0.0                 # seconds off the floor (idle check only)
+var _idle_t := 0.0                   # seconds into the idle action
 var jet_fuel := 1.0                  # 0..1 of the compressed-air tank (JET_TIME seconds when full)
 var jetting := false                 # true while the thrust is on
 var _jet_hold := 0.0
@@ -728,12 +733,41 @@ func faint() -> void:
 
 
 func _process(delta: float) -> void:
+	_update_idle(delta)
 	super(delta)
 	if model != null:
 		if scripted:
 			model.visible = script_visible
 		else:
 			model.visible = _invuln <= 0.0 or int(_invuln * 14.0) % 2 == 0      # blink while safe-after-hit
+
+
+## Standing still for IDLE_AFTER seconds starts the role's silly idle action (Role.idle_step); moving, pressing
+## anything, using the skill or being in the air ends it. Everyone does it, not only the lead.
+func _update_idle(delta: float) -> void:
+	if model == null or role == null:
+		return
+	var flat := velocity - get_up() * velocity.dot(get_up())
+	_idle_air = 0.0 if is_on_floor() else _idle_air + delta       # the floor flag flickers for a frame now and then
+	var busy := scripted or _idle_air > 0.25 or _skill_down or _pounding or jetting or flat.length() > 0.4 \
+			or model._swing_t >= 0.0 or health <= 0
+	if is_lead and not busy:
+		busy = Input.is_anything_pressed() or Input.get_vector("move_left", "move_right", "move_forward", "move_back").length() > 0.05
+	if busy:
+		_idle_time = 0.0
+		if idling:
+			idling = false
+			role.idle_end(self)
+	else:
+		_idle_time += delta
+		if not idling and _idle_time >= IDLE_AFTER:
+			idling = true
+			_idle_t = 0.0
+			role.idle_begin(self)
+	if idling:
+		_idle_t += delta
+		role.idle_step(self, _idle_t, delta)
+	model.idle_w = move_toward(model.idle_w, 1.0 if idling else 0.0, delta * 4.0)
 
 
 ## Eat a hot meal from the bag: one heart back and a speed boost for a minute. True if eaten.

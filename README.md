@@ -293,3 +293,11 @@ A round radar in the top-right corner (`minimap.gd`, built by the HUD). The whit
 
 ## Studs (coins) and the profile
 Spinning gold **studs** lie around every planet in short trails (worth 1), with rings of blue ones (worth 3) hanging about 7 m up that you reach with the jetpack. Defeated drones pop 4 to 6 studs and a fixed beacon pops 14. Everyone in the crew picks them up just by walking into them (`stud.gd`). The wallet is shown top right, next to the radar. It lives in the **profile** (`profile.gd`, `user://profile.cfg`), not in a save slot: your studs, the cosmetics you own and what each character wears stay when you load an older save. The remaining studs of a planet are saved with the world (`world_state.gd`). Note for contributors: do not name a static function `reload()` in a script, `Script.reload()` already exists and wipes the static variables. `tests/t_studs.gd` covers it.
+
+## Idle actions
+Stand still for 6 seconds (`Astronaut.IDLE_AFTER`) and each character does something silly until you move or press anything (followers do it too when they are standing about):
+- **Rafael (scientist):** leans back, looks up, follows invisible butterflies with his eyes and snaps at them with the claw hand, each catch a soft pastel pop.
+- **Vicka (explorer):** winds up and throws a copy of her axe at the ground ahead; it sticks in, stays a second, shrinks away with a puff; a new one appears in her hand.
+- **Lena (engineer):** holds the blowtorch like a microphone, free hand waving, swaying, with coloured music notes floating over her head (no sound).
+
+To give a role its own idle, override `idle_begin`, `idle_step(user, t, delta)` and `idle_end` in its role script: set `user.model.idle_arm_l`, `idle_arm_r` and `idle_lean` and the model blends them in. Effects live in `idle_fx.gd`. `tests/t_idle.gd` and `tests/shot_idle.gd`.
